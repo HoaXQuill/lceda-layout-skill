@@ -1,0 +1,10 @@
+{
+  "document": "drv8313.pdf",
+  "doc_number": "ZHCSAD6A (English: SLVSBA5)",
+  "doc_version": "Rev. A (October 2012 - Revised November 2012)",
+  "source_url": "https://www.ti.com/cn/lit/ds/symlink/drv8313.pdf",
+  "status": "blocked",
+  "reason": "厂商未提供布局建议（或未匹配到 Layout 章节），禁止自行补编",
+  "entries": [],
+  "note": "DRV8313 官方数据手册无独立 Layout Guidelines 走线规范章节，仅在第 9 页 Heatsinking 与第 19/23 页封装焊盘示例提供 PowerPAD 散热过孔要求；按 §12.8 规则严禁替厂商补编电气走线约束。"
+}

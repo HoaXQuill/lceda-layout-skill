@@ -1,0 +1,45 @@
+{
+  "document": "C49375215_DC-DC电源芯片_MSY8089AAAC_规格书_C49375215+MSY8089AAAC+SOT-23-5 (1).PDF",
+  "doc_number": "C49375215 / MSY8089AAAC",
+  "doc_version": "MSKSEMI SOT-23-5",
+  "status": "extracted",
+  "entry_count": 6,
+  "entries": [
+    {
+      "page": 8,
+      "type": "层",
+      "verbatim": "tCou On Off JumperL on the back side.",
+      "mapped_criterion": "指定层布线，换层/散热/电源电容端补足过孔（回流地孔 ≤1.0 mm），禁止大电流开关回路从器件下方穿过并保持参考面完整（§5/§10）"
+    },
+    {
+      "page": 8,
+      "type": "形状",
+      "verbatim": "Keep the path short and wide for low",
+      "mapped_criterion": "线宽 ≥ 载流计算值×1.5 或整段铺铜；SW 铜面积 ≤100 mm²、路径 ≤8 mm；VFB 节点尽量短小（§3/§7）"
+    },
+    {
+      "page": 8,
+      "type": "形状",
+      "verbatim": "Make GND loop Resistance as small as possible",
+      "mapped_criterion": "线宽 ≥ 载流计算值×1.5 或整段铺铜；SW 铜面积 ≤100 mm²、路径 ≤8 mm；VFB 节点尽量短小（§3/§7）"
+    },
+    {
+      "page": 8,
+      "type": "位置",
+      "verbatim": "Cin as close as possible to VIN",
+      "mapped_criterion": "器件焊盘中心到目标引脚 ≤2.0 mm（敏感反馈线远离 SW ≥1.0 mm 或接地屏蔽）；中间不夹过孔或其它器件（§12.8.3 换算）"
+    },
+    {
+      "page": 8,
+      "type": "形状",
+      "verbatim": "Keep the path short and wide for low resistance",
+      "mapped_criterion": "线宽 ≥ 载流计算值×1.5 或整段铺铜；SW 铜面积 ≤100 mm²、路径 ≤8 mm；VFB 节点尽量短小（§3/§7）"
+    },
+    {
+      "page": 8,
+      "type": "位置",
+      "verbatim": "Vout to R1 directly as short as possible",
+      "mapped_criterion": "器件焊盘中心到目标引脚 ≤2.0 mm（敏感反馈线远离 SW ≥1.0 mm 或接地屏蔽）；中间不夹过孔或其它器件（§12.8.3 换算）"
+    }
+  ]
+}

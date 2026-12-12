@@ -1,0 +1,81 @@
+{
+  "triage": {
+    "raw_count": 5,
+    "deduped_count": 4,
+    "by_category": {
+      "Clearance": 3,
+      "SilkOverlap": 1
+    },
+    "congested_zones": {
+      "zone_2_3": {
+        "count": 3,
+        "action": "rip_up_and_reroute",
+        "items": [
+          {
+            "category": "Clearance",
+            "net": "VM_24V",
+            "x_mm": 12.1,
+            "y_mm": 18.4,
+            "message": "Track to Via clearance < 0.30mm"
+          },
+          {
+            "category": "Clearance",
+            "net": "PHASE_A",
+            "x_mm": 13.2,
+            "y_mm": 19.1,
+            "message": "Track to Pad clearance < 0.25mm"
+          },
+          {
+            "category": "Clearance",
+            "net": "PHASE_B",
+            "x_mm": 14.05,
+            "y_mm": 18.9,
+            "message": "Track to Track clearance < 0.25mm"
+          }
+        ]
+      }
+    },
+    "items": [
+      {
+        "category": "Clearance",
+        "net": "VM_24V",
+        "x_mm": 12.1,
+        "y_mm": 18.4,
+        "message": "Track to Via clearance < 0.30mm"
+      },
+      {
+        "category": "Clearance",
+        "net": "PHASE_A",
+        "x_mm": 13.2,
+        "y_mm": 19.1,
+        "message": "Track to Pad clearance < 0.25mm"
+      },
+      {
+        "category": "Clearance",
+        "net": "PHASE_B",
+        "x_mm": 14.05,
+        "y_mm": 18.9,
+        "message": "Track to Track clearance < 0.25mm"
+      },
+      {
+        "category": "SilkOverlap",
+        "net": "",
+        "x_mm": 35.0,
+        "y_mm": 10.0,
+        "message": "Silkscreen overlaps pad"
+      }
+    ]
+  },
+  "transaction": {
+    "project": "mock.eprj3",
+    "drc_history": [
+      4,
+      4,
+      4
+    ],
+    "circuit_breaker_tripped": true,
+    "rolled_back": false,
+    "final_status": "circuit_breaker_rollback",
+    "recommended_escalation": "整段删线重走 / 换层 / 旋转微调器件"
+  }
+}

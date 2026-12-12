@@ -1,0 +1,748 @@
+{
+  "source_file": "ProPrj_平衡小车AI控制板_2026-12-10.epro2",
+  "metrics": {
+    "total_lines": 1171,
+    "total_length_mm": 1692.19,
+    "avg_segment_mm": 1.45,
+    "layer_distribution": {
+      "Top Layer": {
+        "count": 615,
+        "length_mm": 822.08
+      },
+      "Bottom Layer": {
+        "count": 556,
+        "length_mm": 870.06
+      }
+    },
+    "non_45_segment_count": 22,
+    "non_45_ratio_pct": 1.88,
+    "long_diagonal_gt_3mm_count": 30,
+    "component_passthrough_count": 16,
+    "fragment_lt_0_5mm_count": 326,
+    "fragment_ratio_pct": 27.84,
+    "fragment_length_mm": 84.77,
+    "fragment_length_ratio_pct": 5.01,
+    "bends_45_count": 742,
+    "bends_90_count": 25,
+    "bends_acute_foldback_count": 8,
+    "t_junction_node_count": 13,
+    "noise_vertex_count": 748,
+    "non_gnd_via_count": 168,
+    "return_via_le_1mm_count": 44,
+    "return_via_le_1mm_pct": 26.19,
+    "agnd_segment_count": 0,
+    "pgnd_segment_count": 0
+  },
+  "cost_score": {
+    "total": 366842.19,
+    "breakdown": {
+      "length_mm_x1": 1692.19,
+      "fatal_angles_x500": 27500,
+      "bends_x50": 38750,
+      "fragments_x200": 65200,
+      "noise_vertices_x300": 224400,
+      "long_diagonals_x150": 4500,
+      "component_passthroughs_x300": 4800
+    }
+  },
+  "violations_sample": {
+    "non_45_segments": [
+      {
+        "id": "6e1fad57f6c92939",
+        "net": "VSYS",
+        "angle_deg": 153.38,
+        "length_mm": 0.1117
+      },
+      {
+        "id": "37cffbe15c933412",
+        "net": "$1N688",
+        "angle_deg": 91.94,
+        "length_mm": 1.6019
+      },
+      {
+        "id": "0471097e3a53ec7a",
+        "net": "USB_DN",
+        "angle_deg": 139.63,
+        "length_mm": 0.2624
+      },
+      {
+        "id": "fdc8cb60fd8bbff8",
+        "net": "USB_DN",
+        "angle_deg": 40.33,
+        "length_mm": 0.2626
+      },
+      {
+        "id": "17d775a139fb53fc",
+        "net": "ES_VMID",
+        "angle_deg": 87.27,
+        "length_mm": 0.3995
+      },
+      {
+        "id": "953b568124ec7eb7",
+        "net": "I2C_SDA",
+        "angle_deg": 157.61,
+        "length_mm": 0.1841
+      },
+      {
+        "id": "16c58e36ad5ceafa",
+        "net": "LCD_CS",
+        "angle_deg": 88.63,
+        "length_mm": 0.2551
+      },
+      {
+        "id": "61e7fea6f622d484",
+        "net": "GND",
+        "angle_deg": 4.15,
+        "length_mm": 0.8323
+      },
+      {
+        "id": "afc9b2dd174fa523",
+        "net": "GND",
+        "angle_deg": 94.48,
+        "length_mm": 1.0902
+      },
+      {
+        "id": "0275da7abebf0eb6",
+        "net": "3V3",
+        "angle_deg": 96.4,
+        "length_mm": 0.9066
+      },
+      {
+        "id": "0dc64da83ac62bf0",
+        "net": "3V3",
+        "angle_deg": 87.14,
+        "length_mm": 0.9021
+      },
+      {
+        "id": "5bcec440f61300f3",
+        "net": "GND",
+        "angle_deg": 104.96,
+        "length_mm": 1.2004
+      },
+      {
+        "id": "c778d4a947aeca6d",
+        "net": "GND",
+        "angle_deg": 30.24,
+        "length_mm": 0.0797
+      },
+      {
+        "id": "65ffed187aa14380",
+        "net": "GND",
+        "angle_deg": 31.5,
+        "length_mm": 0.0938
+      },
+      {
+        "id": "e95caa8044471217",
+        "net": "GND",
+        "angle_deg": 58.02,
+        "length_mm": 0.1228
+      },
+      {
+        "id": "55187f048aed2d5a",
+        "net": "3V3",
+        "angle_deg": 24.91,
+        "length_mm": 0.0947
+      },
+      {
+        "id": "f728ceae197d3ae3",
+        "net": "3V3",
+        "angle_deg": 122.92,
+        "length_mm": 0.0369
+      },
+      {
+        "id": "95ae24f62cd35898",
+        "net": "GND",
+        "angle_deg": 20.07,
+        "length_mm": 2.0547
+      },
+      {
+        "id": "b0b2d8ecdb4af27a",
+        "net": "GND",
+        "angle_deg": 46.12,
+        "length_mm": 0.8669
+      },
+      {
+        "id": "a3724cb228476590",
+        "net": "GND",
+        "angle_deg": 48.25,
+        "length_mm": 0.0603
+      }
+    ],
+    "long_diagonal_segments": [
+      {
+        "id": "047e4747ad606559",
+        "net": "I2S_SCLK",
+        "layer": "Top Layer",
+        "angle_deg": 135.0,
+        "length_mm": 3.592
+      },
+      {
+        "id": "bf8903ffe0f68bba",
+        "net": "I2S_ASDOUT",
+        "layer": "Top Layer",
+        "angle_deg": 135.0,
+        "length_mm": 5.204
+      },
+      {
+        "id": "74c5a81662fb9b58",
+        "net": "I2S_LRCK",
+        "layer": "Top Layer",
+        "angle_deg": 135.0,
+        "length_mm": 4.978
+      },
+      {
+        "id": "7667fad6530003a9",
+        "net": "I2S_DSDIN",
+        "layer": "Top Layer",
+        "angle_deg": 135.0,
+        "length_mm": 5.754
+      },
+      {
+        "id": "d1a1d33f974f1450",
+        "net": "CAM_1V2",
+        "layer": "Bottom Layer",
+        "angle_deg": 45.0,
+        "length_mm": 6.817
+      },
+      {
+        "id": "c6c69b8d4409774b",
+        "net": "CAM_D7",
+        "layer": "Bottom Layer",
+        "angle_deg": 135.0,
+        "length_mm": 3.677
+      },
+      {
+        "id": "cfe7d2518159fb8f",
+        "net": "CAM_PCLK_F",
+        "layer": "Bottom Layer",
+        "angle_deg": 45.0,
+        "length_mm": 4.244
+      },
+      {
+        "id": "d2e57e2e60f9dcfa",
+        "net": "VBUS_5V",
+        "layer": "Top Layer",
+        "angle_deg": 45.0,
+        "length_mm": 5.318
+      },
+      {
+        "id": "59dcbe79996b4263",
+        "net": "VSYS",
+        "layer": "Bottom Layer",
+        "angle_deg": 45.0,
+        "length_mm": 3.055
+      },
+      {
+        "id": "0fa2c42e24c5be0c",
+        "net": "$1N664",
+        "layer": "Top Layer",
+        "angle_deg": 135.0,
+        "length_mm": 3.491
+      },
+      {
+        "id": "65f5ad17c4c55846",
+        "net": "BUCK_EN",
+        "layer": "Top Layer",
+        "angle_deg": 45.0,
+        "length_mm": 4.073
+      },
+      {
+        "id": "b57dd4c0bc2cbfd0",
+        "net": "ES_MIC1N",
+        "layer": "Bottom Layer",
+        "angle_deg": 45.0,
+        "length_mm": 3.308
+      },
+      {
+        "id": "dce96e4219fe2a54",
+        "net": "I2S_MCLK",
+        "layer": "Bottom Layer",
+        "angle_deg": 45.0,
+        "length_mm": 4.412
+      },
+      {
+        "id": "c1f90621eda2e976",
+        "net": "I2S_SCLK",
+        "layer": "Bottom Layer",
+        "angle_deg": 45.0,
+        "length_mm": 3.168
+      },
+      {
+        "id": "5380e38e9b249f93",
+        "net": "BAT_ADC",
+        "layer": "Bottom Layer",
+        "angle_deg": 135.0,
+        "length_mm": 3.62
+      },
+      {
+        "id": "05fd5eb8470d7c12",
+        "net": "BAT_ADC",
+        "layer": "Top Layer",
+        "angle_deg": 45.0,
+        "length_mm": 3.047
+      },
+      {
+        "id": "57ca8e87fd28ade8",
+        "net": "AVDD_3V3",
+        "layer": "Top Layer",
+        "angle_deg": 135.0,
+        "length_mm": 5.091
+      },
+      {
+        "id": "4d3d9b0e0d208b8c",
+        "net": "AVDD_3V3",
+        "layer": "Top Layer",
+        "angle_deg": 45.0,
+        "length_mm": 5.544
+      },
+      {
+        "id": "d900fd4709537080",
+        "net": "LCD_SCL",
+        "layer": "Top Layer",
+        "angle_deg": 44.45,
+        "length_mm": 3.712
+      },
+      {
+        "id": "bbb4b93c1bcc1133",
+        "net": "POGO_RX",
+        "layer": "Top Layer",
+        "angle_deg": 135.0,
+        "length_mm": 3.804
+      }
+    ],
+    "component_passthroughs": [
+      {
+        "component": "e27db7c3",
+        "component_id": "e27db7c3cccece11",
+        "layer": "Bottom Layer",
+        "line_id": "38bab60c71a133df",
+        "net": "ESP_EN",
+        "center_dist_mm": 0.05,
+        "line_length_mm": 1.7
+      },
+      {
+        "component": "b056d56d",
+        "component_id": "b056d56d77bc7128",
+        "layer": "Bottom Layer",
+        "line_id": "862d48578cd697b3",
+        "net": "3V3",
+        "center_dist_mm": 0.04,
+        "line_length_mm": 7.13
+      },
+      {
+        "component": "51f6ec77",
+        "component_id": "51f6ec773ebab93b",
+        "layer": "Bottom Layer",
+        "line_id": "637574d49c13841b",
+        "net": "DOCK_DET",
+        "center_dist_mm": 0.05,
+        "line_length_mm": 1.35
+      },
+      {
+        "component": "770f5068",
+        "component_id": "770f5068122b8674",
+        "layer": "Bottom Layer",
+        "line_id": "8e7b6051e7b2555d",
+        "net": "CAM_DOVDD",
+        "center_dist_mm": 0.05,
+        "line_length_mm": 3.1
+      },
+      {
+        "component": "6324ecdd",
+        "component_id": "6324ecdd56f36771",
+        "layer": "Bottom Layer",
+        "line_id": "e0dded41eabaec58",
+        "net": "ES_OUTN",
+        "center_dist_mm": 0.04,
+        "line_length_mm": 1.12
+      },
+      {
+        "component": "450e0a45",
+        "component_id": "450e0a45e3ec6bac",
+        "layer": "Bottom Layer",
+        "line_id": "4b9ceea8389f28dd",
+        "net": "ES_VMID",
+        "center_dist_mm": 0.04,
+        "line_length_mm": 1.6
+      },
+      {
+        "component": "56c5dcc0",
+        "component_id": "56c5dcc0574c168e",
+        "layer": "Bottom Layer",
+        "line_id": "855c90275ff4d526",
+        "net": "ES_ADCVREF",
+        "center_dist_mm": 0.04,
+        "line_length_mm": 1.35
+      },
+      {
+        "component": "29c08c55",
+        "component_id": "29c08c557cf8d519",
+        "layer": "Bottom Layer",
+        "line_id": "63255524deaa7ae7",
+        "net": "ES_ADCVREF",
+        "center_dist_mm": 0.04,
+        "line_length_mm": 1.27
+      },
+      {
+        "component": "1450db5a",
+        "component_id": "1450db5acb059050",
+        "layer": "Bottom Layer",
+        "line_id": "86c6093f24524e69",
+        "net": "ES_ADCVREF",
+        "center_dist_mm": 0.04,
+        "line_length_mm": 1.12
+      },
+      {
+        "component": "d266fa88",
+        "component_id": "d266fa88eb8cbbbd",
+        "layer": "Bottom Layer",
+        "line_id": "c70afedf71500e47",
+        "net": "PA_EN",
+        "center_dist_mm": 0.05,
+        "line_length_mm": 1.0
+      },
+      {
+        "component": "0a744444",
+        "component_id": "0a744444b70c912f",
+        "layer": "Bottom Layer",
+        "line_id": "7c6f6b560f71b41a",
+        "net": "GND",
+        "center_dist_mm": 0.02,
+        "line_length_mm": 1.12
+      },
+      {
+        "component": "5db3a129",
+        "component_id": "5db3a1290a96d091",
+        "layer": "Top Layer",
+        "line_id": "0beb3f68adf6e0bb",
+        "net": "$1N661",
+        "center_dist_mm": 0.325,
+        "line_length_mm": 2.49
+      },
+      {
+        "component": "19a0d697",
+        "component_id": "19a0d6970da101c9",
+        "layer": "Bottom Layer",
+        "line_id": "849fa3222b3a8829",
+        "net": "I2S_MCLK",
+        "center_dist_mm": 0.12,
+        "line_length_mm": 1.92
+      },
+      {
+        "component": "0a128831",
+        "component_id": "0a1288311861919c",
+        "layer": "Top Layer",
+        "line_id": "7f04f4195a10e465",
+        "net": "CAM_D9",
+        "center_dist_mm": 0.0,
+        "line_length_mm": 1.38
+      },
+      {
+        "component": "64aaaf83",
+        "component_id": "64aaaf833eb250e4",
+        "layer": "Top Layer",
+        "line_id": "e797ea0e3f3dad48",
+        "net": "3V3",
+        "center_dist_mm": 0.28,
+        "line_length_mm": 2.63
+      },
+      {
+        "component": "b0104202",
+        "component_id": "b01042027f24c3a8",
+        "layer": "Top Layer",
+        "line_id": "05fd5eb8470d7c12",
+        "net": "BAT_ADC",
+        "center_dist_mm": 0.212,
+        "line_length_mm": 3.05
+      }
+    ],
+    "acute_foldbacks": [
+      {
+        "net": "I2C_SCL",
+        "layer": "Top Layer",
+        "xy_mm": [
+          -24.24,
+          2.86
+        ],
+        "turn_deg": 135.0,
+        "seg_lengths_mm": [
+          0.3,
+          2.2063
+        ]
+      },
+      {
+        "net": "CAM_1V2",
+        "layer": "Bottom Layer",
+        "xy_mm": [
+          -1.4,
+          -6.101
+        ],
+        "turn_deg": 135.0,
+        "seg_lengths_mm": [
+          1.1989,
+          0.7057
+        ]
+      },
+      {
+        "net": "$3N463",
+        "layer": "Bottom Layer",
+        "xy_mm": [
+          12.355,
+          -13.2
+        ],
+        "turn_deg": 135.0,
+        "seg_lengths_mm": [
+          0.0531,
+          1.0112
+        ]
+      },
+      {
+        "net": "BAT_ADC",
+        "layer": "Bottom Layer",
+        "xy_mm": [
+          18.153,
+          8.199
+        ],
+        "turn_deg": 135.0,
+        "seg_lengths_mm": [
+          1.7981,
+          0.9519
+        ]
+      },
+      {
+        "net": "ESP_EN",
+        "layer": "Bottom Layer",
+        "xy_mm": [
+          -24.953,
+          5.601
+        ],
+        "turn_deg": 135.0,
+        "seg_lengths_mm": [
+          0.146,
+          2.332
+        ]
+      },
+      {
+        "net": "POGO_RX",
+        "layer": "Top Layer",
+        "xy_mm": [
+          0.95,
+          2.85
+        ],
+        "turn_deg": 135.0,
+        "seg_lengths_mm": [
+          2.2992,
+          0.4244
+        ]
+      },
+      {
+        "net": "GND",
+        "layer": "Top Layer",
+        "xy_mm": [
+          -9.35,
+          -13.325
+        ],
+        "turn_deg": 155.18,
+        "seg_lengths_mm": [
+          1.849,
+          2.0547
+        ]
+      },
+      {
+        "net": "DOCK_DET",
+        "layer": "Bottom Layer",
+        "xy_mm": [
+          2.647,
+          -5.4
+        ],
+        "turn_deg": 135.0,
+        "seg_lengths_mm": [
+          1.8011,
+          1.0606
+        ]
+      }
+    ],
+    "return_vias_over_1mm": [
+      {
+        "id": "e190de861d29b390",
+        "net": "ES_CE",
+        "xy_mm": [
+          15.8001,
+          -3.5001
+        ],
+        "nearest_gnd_via_mm": 1.275
+      },
+      {
+        "id": "4cb177ef15123a0a",
+        "net": "ES_ADCVREF",
+        "xy_mm": [
+          14.65,
+          -10.8001
+        ],
+        "nearest_gnd_via_mm": 1.044
+      },
+      {
+        "id": "73c9f48b38b994ec",
+        "net": "ES_DACVREF",
+        "xy_mm": [
+          13.7,
+          -10.8001
+        ],
+        "nearest_gnd_via_mm": 1.665
+      },
+      {
+        "id": "ef455d8eb4ce08c0",
+        "net": "I2C_SDA",
+        "xy_mm": [
+          -22.6499,
+          -13.05
+        ],
+        "nearest_gnd_via_mm": 2.377
+      },
+      {
+        "id": "995830abda3167bd",
+        "net": "I2C_SCL",
+        "xy_mm": [
+          -21.35,
+          -12.5499
+        ],
+        "nearest_gnd_via_mm": 2.376
+      },
+      {
+        "id": "b9f0e11289647718",
+        "net": "CAM_VSYNC",
+        "xy_mm": [
+          -20.05,
+          -13.8501
+        ],
+        "nearest_gnd_via_mm": 1.369
+      },
+      {
+        "id": "42942c6ac12f24da",
+        "net": "CAM_HREF",
+        "xy_mm": [
+          -18.75,
+          -13.05
+        ],
+        "nearest_gnd_via_mm": 2.027
+      },
+      {
+        "id": "1bbd38fc74b84fa8",
+        "net": "CAM_1V2",
+        "xy_mm": [
+          -18.1,
+          -13.8501
+        ],
+        "nearest_gnd_via_mm": 1.191
+      },
+      {
+        "id": "84ecddc356fcdc11",
+        "net": "CAM_DOVDD",
+        "xy_mm": [
+          -17.4501,
+          -12.2499
+        ],
+        "nearest_gnd_via_mm": 1.736
+      },
+      {
+        "id": "1f95dafd9681f0fd",
+        "net": "CAM_D8",
+        "xy_mm": [
+          -15.5001,
+          -12.2499
+        ],
+        "nearest_gnd_via_mm": 2.17
+      },
+      {
+        "id": "963f4cbd17898df6",
+        "net": "CAM_D7",
+        "xy_mm": [
+          -14.8501,
+          -13.05
+        ],
+        "nearest_gnd_via_mm": 1.713
+      },
+      {
+        "id": "00277ed9f227e966",
+        "net": "CAM_D4",
+        "xy_mm": [
+          -10.9499,
+          -13.05
+        ],
+        "nearest_gnd_via_mm": 2.071
+      },
+      {
+        "id": "e7774f80cd7a2d5d",
+        "net": "VBUS_5V",
+        "xy_mm": [
+          9.8001,
+          10.5801
+        ],
+        "nearest_gnd_via_mm": 1.435
+      },
+      {
+        "id": "103d33d44d444319",
+        "net": "VBUS_5V",
+        "xy_mm": [
+          12.75,
+          14.0
+        ],
+        "nearest_gnd_via_mm": 4.716
+      },
+      {
+        "id": "7d36c8a986a2dd04",
+        "net": "VBUS_5V",
+        "xy_mm": [
+          15.8001,
+          10.8801
+        ],
+        "nearest_gnd_via_mm": 1.435
+      },
+      {
+        "id": "858ca9c05e677a7f",
+        "net": "VBUS_5V",
+        "xy_mm": [
+          13.2999,
+          7.0401
+        ],
+        "nearest_gnd_via_mm": 1.351
+      },
+      {
+        "id": "5108a755d6a6d53f",
+        "net": "VBUS_5V",
+        "xy_mm": [
+          8.6599,
+          10.8699
+        ],
+        "nearest_gnd_via_mm": 2.38
+      },
+      {
+        "id": "e7dbfcafb5e81306",
+        "net": "VSYS",
+        "xy_mm": [
+          18.2999,
+          13.8001
+        ],
+        "nearest_gnd_via_mm": 2.523
+      },
+      {
+        "id": "242fa45ea40160fd",
+        "net": "VSYS",
+        "xy_mm": [
+          18.2999,
+          9.8301
+        ],
+        "nearest_gnd_via_mm": 2.028
+      },
+      {
+        "id": "881cac7311b277cf",
+        "net": "VSYS",
+        "xy_mm": [
+          21.7,
+          3.5999
+        ],
+        "nearest_gnd_via_mm": 1.077
+      }
+    ]
+  }
+}

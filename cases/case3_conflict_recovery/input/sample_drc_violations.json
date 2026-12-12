@@ -1,0 +1,40 @@
+{
+  "description": "合成拥堵区 DRC 违规样例（用于验证聚类去重与连续 2 次未下降触发 2 次熔断）",
+  "violations": [
+    {
+      "category": "Clearance",
+      "net": "VM_24V",
+      "x_mm": 12.1,
+      "y_mm": 18.4,
+      "message": "Track to Via clearance < 0.30mm"
+    },
+    {
+      "category": "Clearance",
+      "net": "VM_24V",
+      "x_mm": 12.1,
+      "y_mm": 18.4,
+      "message": "Duplicate entry"
+    },
+    {
+      "category": "Clearance",
+      "net": "PHASE_A",
+      "x_mm": 13.2,
+      "y_mm": 19.1,
+      "message": "Track to Pad clearance < 0.25mm"
+    },
+    {
+      "category": "Clearance",
+      "net": "PHASE_B",
+      "x_mm": 14.05,
+      "y_mm": 18.9,
+      "message": "Track to Track clearance < 0.25mm"
+    },
+    {
+      "category": "SilkOverlap",
+      "net": "",
+      "x_mm": 35.0,
+      "y_mm": 10.0,
+      "message": "Silkscreen overlaps pad"
+    }
+  ]
+}

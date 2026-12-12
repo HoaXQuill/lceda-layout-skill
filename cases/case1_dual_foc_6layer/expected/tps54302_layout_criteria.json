@@ -1,0 +1,70 @@
+{
+  "document": "tps54302.pdf",
+  "doc_number": "ZHCSF83C (English: SLVSDG6)",
+  "doc_version": "Rev. C (May 2016 - Revised March 2026)",
+  "source_url": "https://www.ti.com/cn/lit/ds/symlink/tps54302.pdf",
+  "status": "extracted",
+  "entry_count": 10,
+  "entries": [
+    {
+      "page": 21,
+      "type": "形状",
+      "verbatim": "为减少布线阻抗，VIN 和GND 布线越宽越好。从散热的角度来看，宽阔的区域也是有利的。",
+      "mapped_criterion": "线宽 ≥ 载流计算值×1.5 或整段铺铜；SW 铜面积 ≤100 mm²、路径 ≤8 mm；VFB 节点尽量短小（§3/§7）"
+    },
+    {
+      "page": 21,
+      "type": "位置",
+      "verbatim": "输入电容器和输出电容器应放置在尽可能靠近器件的位置，以尽可能减少布线阻抗。",
+      "mapped_criterion": "器件焊盘中心到目标引脚 ≤2.0 mm（敏感反馈线远离 SW ≥1.0 mm 或接地屏蔽）；中间不夹过孔或其它器件（§12.8.3 换算）"
+    },
+    {
+      "page": 21,
+      "type": "层",
+      "verbatim": "为输入电容器和输出电容器提供足够的通孔。",
+      "mapped_criterion": "指定层布线，换层/散热/电源电容端补足过孔（回流地孔 ≤1.0 mm），禁止大电流开关回路从器件下方穿过并保持参考面完整（§5/§10）"
+    },
+    {
+      "page": 21,
+      "type": "形状",
+      "verbatim": "从物理角度而言，SW 布线应尽可能短且宽，从而最大限度地减小辐射发射。",
+      "mapped_criterion": "线宽 ≥ 载流计算值×1.5 或整段铺铜；SW 铜面积 ≤100 mm²、路径 ≤8 mm；VFB 节点尽量短小（§3/§7）"
+    },
+    {
+      "page": 21,
+      "type": "层",
+      "verbatim": "不允许开关电流在器件下流过。",
+      "mapped_criterion": "指定层布线，换层/散热/电源电容端补足过孔（回流地孔 ≤1.0 mm），禁止大电流开关回路从器件下方穿过并保持参考面完整（§5/§10）"
+    },
+    {
+      "page": 21,
+      "type": "位置",
+      "verbatim": "与反馈路径的GND 引脚建立开尔文连接。",
+      "mapped_criterion": "器件焊盘中心到目标引脚 ≤2.0 mm（敏感反馈线远离 SW ≥1.0 mm 或接地屏蔽）；中间不夹过孔或其它器件（§12.8.3 换算）"
+    },
+    {
+      "page": 21,
+      "type": "位置",
+      "verbatim": "电压反馈回路应放置在远离高压开关布线的位置，并且宜具有接地屏蔽。",
+      "mapped_criterion": "器件焊盘中心到目标引脚 ≤2.0 mm（敏感反馈线远离 SW ≥1.0 mm 或接地屏蔽）；中间不夹过孔或其它器件（§12.8.3 换算）"
+    },
+    {
+      "page": 21,
+      "type": "形状",
+      "verbatim": "为避免噪声耦合，VFB 节点的布线应尽可能小。",
+      "mapped_criterion": "线宽 ≥ 载流计算值×1.5 或整段铺铜；SW 铜面积 ≤100 mm²、路径 ≤8 mm；VFB 节点尽量短小（§3/§7）"
+    },
+    {
+      "page": 21,
+      "type": "形状",
+      "verbatim": "输出电容器和GND 引脚之间的GND 布线应尽可能宽，从而尽可能减小其布线阻抗。",
+      "mapped_criterion": "线宽 ≥ 载流计算值×1.5 或整段铺铜；SW 铜面积 ≤100 mm²、路径 ≤8 mm；VFB 节点尽量短小（§3/§7）"
+    },
+    {
+      "page": 22,
+      "type": "层",
+      "verbatim": "SW node copper pour area on internal or bottom layer",
+      "mapped_criterion": "指定层布线，换层/散热/电源电容端补足过孔（回流地孔 ≤1.0 mm），禁止大电流开关回路从器件下方穿过并保持参考面完整（§5/§10）"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "value": {
+    "projectUuid": "39bdb383188ba0f23bb8fbd293ab821a8c89da1c95b4201ab15f855d47c1fd34",
+    "pcbUuid": "5e54e03f8ccaa776",
+    "tabId": "5e54e03f8ccaa776@39bdb383188ba0f23bb8fbd293ab821a8c89da1c95b4201ab15f855d47c1fd34",
+    "repourOk": 6,
+    "repourErr": null,
+    "passed": true,
+    "detail": null
+  },
+  "logs": [],
+  "durationMs": 14979
+}

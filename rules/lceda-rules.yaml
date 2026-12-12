@@ -1,0 +1,186 @@
+# 机器可读 PCB 工程规范判据（v0.6.0 融合旗舰版：共 22 条，其中 10 条 active、12 条 todo）
+# 说明：
+# - 工程内部坐标与线宽单位为 mil（1 mil = 0.0254 mm），epru_reader.py 已统一换算为 mm，
+#   并支持 .eprj3/.epcb2/.epro2/.epru 原生导出 pads[] 与 pours[] 几何数据。
+# - status: active 表示已在 tools/route_score.py 中实现自动核验；status: todo 表示待后续迭代补齐。
+# - 编号说明：RT-34 归位为 LCEDA-RULES.md §5.1「密脚禁盘间直接搭桥」，悬空死桩统一编号为 RT-35（已 active）。
+
+version: "0.6.0"
+source_doc: "rules/LCEDA-RULES.md"
+
+rules:
+  - id: "RT-11"
+    判据: "严禁 90° 直角、小于 90° 锐角与非 45° 任意斜角走线"
+    单位: "deg"
+    阈值: 1.0
+    证据字段: "lines[].angle_deg"
+    来源§: "§5 RT-11 / RT-20"
+    status: active
+
+  - id: "RT-11B"
+    判据: "45°/135° 仅用于正交转角过渡，禁止为追求最短路径拉出 >3.0 mm 长距离斜线"
+    单位: "mm"
+    阈值: 3.0
+    证据字段: "lines[].angle_deg, lines[].length_mm"
+    来源§: "§5 / SKILL §2"
+    status: active
+
+  - id: "RT-25"
+    判据: "消除相邻折点间距小于 2.0 mm 的噪声折点"
+    单位: "mm"
+    阈值: 2.0
+    证据字段: "lines[].vertices"
+    来源§: "§5 RT-25"
+    status: active
+
+  - id: "RT-26"
+    判据: "禁止碎片短段（< 0.5 mm）与宽功率线连续微台阶锯齿（L < W）"
+    单位: "mm"
+    阈值: 0.5
+    证据字段: "lines[].length_mm, lines[].width_mm"
+    来源§: "§5 RT-26 / SKILL §2"
+    status: active
+
+  - id: "RT-31"
+    判据: "单条信号线连续路径拐点数上限"
+    单位: "count"
+    阈值: 4
+    证据字段: "polylines[].bend_count"
+    来源§: "§5.1 RT-31"
+    status: active
+
+  - id: "RT-33"
+    判据: "禁止同层走线穿过贴片电容/电阻等器件本体中心内部（中心距 <= 0.35 mm）"
+    单位: "mm"
+    阈值: 0.35
+    证据字段: "components[], lines[]"
+    来源§: "§5.1 RT-33 / SKILL §2"
+    status: active
+
+  - id: "RT-35"
+    判据: "严禁非功率走线（线宽 <1.0 mm）存在末端不接同网焊盘/过孔/导线/铜皮的悬空死端残桩与焊盘内孤立死段"
+    单位: "count"
+    阈值: 0
+    证据字段: "lines[], pads[], vias[], pours[]"
+    来源§: "§4.1 / §5.1 RT-35 / SKILL §2"
+    status: active
+
+  - id: "RT-36"
+    判据: "严禁同网同层实心铺铜内部重复堆叠中心线完全被铺铜覆盖的冗余粗导线（线宽 >=0.45 mm）"
+    单位: "count"
+    阈值: 0
+    证据字段: "lines[], pours[]"
+    来源§: "§4.1 / §5.1 RT-36 / SKILL §2"
+    status: active
+
+  - id: "CU-14"
+    判据: "严禁同网同层存在完全被另一块较大同网铺铜包含的嵌套重复铺铜框"
+    单位: "count"
+    阈值: 0
+    证据字段: "pours[]"
+    来源§: "§4.1 / §6 CU-14 / SKILL §2"
+    status: active
+
+  - id: "L18"
+    判据: "信号换层过孔最近回流地孔距离上限"
+    单位: "mm"
+    阈值: 1.0
+    证据字段: "vias[].net, vias[].xy_mm"
+    来源§: "§10 L18"
+    status: active
+
+  - id: "RT-23"
+    判据: "同一网络在同一层禁止并行冗余走线（间距 < 2W）"
+    单位: "W"
+    阈值: "TODO"
+    证据字段: "lines[].net, lines[].layer, lines[].segments"
+    来源§: "§5 RT-23"
+    status: todo
+
+  - id: "RT-32"
+    判据: "禁止焊盘长边垂直 T 字形引出，须沿长轴短边中心引出"
+    单位: "mm"
+    阈值: "TODO"
+    证据字段: "pads[].exit_vector, lines[]"
+    来源§: "§5.1 RT-32"
+    status: todo
+
+  - id: "RT-34"
+    判据: "相邻同网络密脚禁止在焊盘长边之间直接横连或斜连搭桥，须先沿短边中心顺出焊盘外再汇合"
+    单位: "count"
+    阈值: 0
+    证据字段: "pads[], lines[]"
+    来源§: "§5.1 RT-34 / SKILL §2"
+    status: todo
+
+  - id: "PL-22"
+    判据: "相邻器件丝印外框禁止重叠"
+    单位: "mm"
+    阈值: "TODO"
+    证据字段: "components[].silkscreen_bbox"
+    来源§: "§4 PL-22"
+    status: todo
+
+  - id: "PW-08"
+    判据: "同层电源与 GND 净距及过孔孔壁间距硬约束"
+    单位: "mm"
+    阈值: "TODO"
+    证据字段: "nets[].class, lines[], pours[], vias[]"
+    来源§: "§2 / §7 PW-08"
+    status: todo
+
+  - id: "PW-09"
+    判据: "常规 0.3/0.6 mm 过孔单孔载流上限 0.5 A，大电流电源/功率地换层须布置阵列过孔"
+    单位: "A/via"
+    阈值: 0.5
+    证据字段: "vias[].net, vias[].drill_mm, nets[].current_a"
+    来源§: "references/stackup_power.md §3"
+    status: todo
+
+  - id: "PW-10"
+    判据: "DC-DC 功率回路 SW 节点须短粗铺铜直连，单节点铜皮面积严禁超过 100 mm²"
+    单位: "mm2"
+    阈值: 100.0
+    证据字段: "pours[].net, pours[].area_mm2"
+    来源§: "§6 / references/stackup_power.md §2"
+    status: todo
+
+  - id: "DFM-01"
+    判据: "未声明树脂塞孔工艺时，严禁在贴片焊盘（0402/0603/QFN/BGA）内部直接打过孔（Via-in-Pad）"
+    单位: "count"
+    阈值: 0
+    证据字段: "vias[].xy_mm, pads[].bbox_mm, pads[].has_hole"
+    来源§: "references/ei_dfm_mech.md §2"
+    status: todo
+
+  - id: "DFM-02"
+    判据: "位号与极性丝印严禁与裸露焊盘或开窗过孔重叠，确保焊接与维修可读性"
+    单位: "count"
+    阈值: 0
+    证据字段: "silkscreens[].bbox_mm, pads[].bbox_mm"
+    来源§: "references/ei_dfm_mech.md §2"
+    status: todo
+
+  - id: "EI-01"
+    判据: "Wi-Fi / BLE / 2.4G 板载天线净空区投影内所有层严禁存在铺铜、走线与器件"
+    单位: "count"
+    阈值: 0
+    证据字段: "keepouts[].zone, pours[], lines[], components[]"
+    来源§: "references/ei_dfm_mech.md §1"
+    status: todo
+
+  - id: "EI-02"
+    判据: "IC 电源引脚退耦电容须满足电源过孔先经电容焊盘再进芯片引脚（Via -> Cap -> Pin）"
+    单位: "count"
+    阈值: 0
+    证据字段: "vias[], pads[], lines[].net"
+    来源§: "references/ei_dfm_mech.md §1"
+    status: todo
+
+  - id: "DRC-BREAKER"
+    判据: "连续 2 次修复后 DRC 未下降或反弹则触发熔断并回滚"
+    单位: "attempts"
+    阈值: 2
+    证据字段: "drc_history[].violation_count"
+    来源§: "§11.1"
+    status: todo
