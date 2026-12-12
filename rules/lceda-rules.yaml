@@ -4,7 +4,8 @@
 #   并支持 .eprj3/.epcb2/.epro2/.epru 原生导出 pads[] 与 pours[] 几何数据。
 # - status: active 表示已在 tools/route_score.py 中实现自动核验；status: todo 表示待后续迭代补齐。
 # - 编号说明：RT-34 归位为 LCEDA-RULES.md §5.1「密脚禁盘间直接搭桥」，悬空死桩统一编号为 RT-35（已 active），
-#   侧边搭铜/偏心止步/重叠重复线段统一编号为 RT-39（已 active）。
+#   侧边搭铜/偏心止步/重叠重复线段统一编号为 RT-39（已 active），零长/微折角与电感磁芯穿线归位为 RT-40/RT-41，
+#   L3 内电层电源分割范式归位为 PW-11（PW-09/PW-10 与 §7 严格一一对应）。
 
 version: "0.6.1"
 source_doc: "rules/LCEDA-RULES.md"
@@ -143,7 +144,7 @@ rules:
     单位: "A/via"
     阈值: 0.5
     证据字段: "vias[].net, vias[].drill_mm, nets[].current_a"
-    来源§: "references/stackup_power.md §3"
+    来源§: "§7 PW-09 / references/stackup_power.md §3"
     status: todo
 
   - id: "PW-10"
@@ -151,7 +152,7 @@ rules:
     单位: "mm2"
     阈值: 100.0
     证据字段: "pours[].net, pours[].area_mm2"
-    来源§: "§6 / references/stackup_power.md §2"
+    来源§: "§7 PW-10 / references/stackup_power.md §2"
     status: todo
 
   - id: "DFM-01"

@@ -17,7 +17,11 @@
 - **增强 OpenAI Codex 与多宿主开箱兼容性**：
   - 新增标准 Codex UI/策略元数据 `agents/openai.yaml`（通过 Codex 官方 `quick_validate.py` 校验）；
   - 升级 `tools/cli_bridge.py` 按 `LCEDA_PRO_CLI` 环境变量 → `PATH` 中 `lceda-pro` → 常见安装目录自动寻址，并补齐 Windows UTF-8 输出保护；
-  - 升级 `tools/route_score.py` 默认解析 Skill 目录内置 `rules/lceda-rules.yaml`，在任意 PCB 工程目录下省略 `--rules` 亦可直接运行；单元测试扩充至 **19 项全通过**。
+  - 升级 `tools/route_score.py` 默认解析 Skill 目录内置 `rules/lceda-rules.yaml`，在任意 PCB 工程目录下省略 `--rules` 亦可直接运行。
+- **统一规则编号并消除 3 处历史重号（新增防重号单测）**：
+  - `rules/LCEDA-RULES.md` §5.1 补齐 `RT-39` 条款，将重号的「零长/共线分裂/梯形绕远/微折角清零」与「电感磁芯区全层禁穿线打孔」正式顺延归位为 **`RT-40`** 与 **`RT-41`**（同步更新 `references/pcb-problem-scenarios.md` `S08`/`S09` 与 §4.1）；
+  - `rules/LCEDA-RULES.md` §7 补齐 `PW-09`（`0.5 A/孔` 载流上限）与 `PW-10`（`SW ≤100 mm²`）与 `rules/lceda-rules.yaml` 严格一一对应，将原「L3 内电层电源分割范式」顺延归位为 **`PW-11`**（同步更新 `EX-08`）；
+  - `tests/test_tools.py` 新增 `test_rule_ids_unique_and_consistent` 防重号守卫测试（单元测试扩充至 **20 项全通过**）。
 
 ## [v0.6.0] - 2026-12-12（本地融合旗舰版）
 

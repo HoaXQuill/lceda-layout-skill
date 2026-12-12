@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -340,6 +341,28 @@ class TestGerberGateReport(unittest.TestCase):
         report = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertTrue(report["passed"])
         self.assertEqual(report["checks"]["via_drills"]["gerber_via_drl_hits"], 364)
+
+    def test_rule_ids_unique_and_consistent(self):
+        """确保 LCEDA-RULES.md 与 lceda-rules.yaml 中无重复规则编号，且关键扩展规则严格对齐。"""
+        md_text = (ROOT / "rules/LCEDA-RULES.md").read_text(encoding="utf-8")
+        md_ids = re.findall(
+            r"^\|\s*((?:PL|RT|CU|PW|EX)-\d+[A-Z]?|[DZL]\d+)\s*\|",
+            md_text,
+            flags=re.MULTILINE,
+        )
+        seen = set()
+        dup_md = []
+        for rid in md_ids:
+            if rid in seen:
+                dup_md.append(rid)
+            seen.add(rid)
+        self.assertEqual(dup_md, [], f"LCEDA-RULES.md 存在重复规则编号: {dup_md}")
+        for expected in ("RT-37", "RT-38", "RT-39", "RT-40", "RT-41", "PW-09", "PW-10", "PW-11"):
+            self.assertIn(expected, seen)
+
+        yaml_text = (ROOT / "rules/lceda-rules.yaml").read_text(encoding="utf-8")
+        yaml_ids = re.findall(r'^\s*-\s*id:\s*"([^"]+)"', yaml_text, flags=re.MULTILINE)
+        self.assertEqual(len(yaml_ids), len(set(yaml_ids)), f"lceda-rules.yaml 存在重复规则编号: {yaml_ids}")
 
 
 if __name__ == "__main__":

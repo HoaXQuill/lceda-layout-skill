@@ -82,7 +82,7 @@ python tools/drc_triage.py --violations <drc.json> --history 4,4,4 --output tria
 # 5. P4 交付物一致性闸门：Gerber 与原生工程一致性校验
 python tools/gerber_gate.py --board board.json --gerber <gerber.zip> --output gerber_gate_report.json
 
-# 6. 运行全部自动化单元测试（19 项）
+# 6. 运行全部自动化单元测试（20 项）
 python -m unittest discover -s tests -v
 ```
 
@@ -112,4 +112,4 @@ python -m unittest discover -s tests -v
 - `tools/route_score.py` 的 3 项新增 `active` 几何检测引擎（`RT-35` 悬空死桩/焊盘内孤立死段、`RT-36` 实心铺铜内冗余粗线、`CU-14` 嵌套重复铺铜）及宽功率线微台阶约束；
 - `tools/epru_reader.py` 对 `.eprj3`/`.epcb2` 目录式工程的原生支持、增量追加日志墓碑压缩以及 `pads[]`/`pours[]` 世界坐标几何导出；
 - `references/cli_workflow.md` 中 EasyEDA Pro 实时编辑内核的高危排雷陷阱（#6 锁定导线解锁/共线实时自动合并/Two-Phase Delete、#7 禁止 `!keepIds` 反向清删）；
-- 修复 `rules/lceda-rules.yaml` 中 `RT-34` 编号冲突，新增第 11 项 active 规则 `RT-39`（侧边搭铜 / 偏心边缘止步 / 重叠重复线段）、Codex 原生 `agents/openai.yaml` 元数据与 `cli_bridge.py` 自动寻址，并将单元测试扩充至 **19 项全部通过**。
+- 修复 `rules/lceda-rules.yaml` 与 `rules/LCEDA-RULES.md` 全部规则重号（`RT-34`、`RT-37`/`RT-38` → `RT-40`/`RT-41`、`PW-09` → `PW-11`），新增第 11 项 active 规则 `RT-39`（侧边搭铜 / 偏心边缘止步 / 重叠重复线段）、Codex 原生 `agents/openai.yaml` 元数据与 `cli_bridge.py` 自动寻址，并将单元测试扩充至 **20 项全部通过**。
