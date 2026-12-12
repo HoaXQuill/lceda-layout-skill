@@ -1,10 +1,12 @@
 """自动化单元测试：覆盖 epru_reader、route_score、drc_triage、cli_bridge、extract_layout 与 gerber_gate。"""
 
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -76,9 +78,10 @@ class TestEpruUnitConversion(unittest.TestCase):
             self.assertEqual(board["components"][0]["designator"], "R1")
 
             rules = route_score.load_rules_yaml(ROOT / "rules/lceda-rules.yaml")
-            self.assertEqual(len(rules["rules"]), 22)
+            self.assertEqual(len(rules["rules"]), 23)
             self.assertEqual(rules["rules"]["RT-34"]["status"], "todo")
             self.assertEqual(rules["rules"]["RT-35"]["status"], "active")
+            self.assertEqual(rules["rules"]["RT-39"]["status"], "active")
             audit = route_score.evaluate_board(board, rules)
             m = audit["metrics"]
             self.assertTrue(m["stub_check_enabled"])
@@ -198,6 +201,43 @@ class TestRouteScore(unittest.TestCase):
         self.assertEqual(audit["violations_sample"]["duplicate_pours"][0]["id"], "p_dup")
         self.assertEqual(audit["violations_sample"]["buried_pour_wide_tracks"][0]["id"], "buried_w")
 
+    def test_rt39_copper_kiss_off_center_rim_and_duplicate_tracks(self):
+        rules = route_score.load_rules_yaml(ROOT / "rules/lceda-rules.yaml")
+        self.assertIn("RT-39", rules["rules"])
+        synthetic_board = {
+            "source_file": "synthetic_rt39.eprj2",
+            "layers": [{"layer_id": 1, "layer_name": "TopLayer"}],
+            "components": [],
+            "pads": [
+                {"id": "p_ok", "net": "SIG1", "layer_id": 1, "x_mm": 10.0, "y_mm": 10.0, "width_mm": 1.6, "height_mm": 1.6, "angle_deg": 0.0},
+                {"id": "p_rim", "net": "SIG2", "layer_id": 1, "x_mm": 20.0, "y_mm": 10.0, "width_mm": 1.6, "height_mm": 1.6, "angle_deg": 0.0},
+            ],
+            "pours": [],
+            "vias": [
+                {"id": "v_ok", "net": "SIG1", "x_mm": 14.0, "y_mm": 10.0, "diameter_mm": 0.5},
+                {"id": "v_rim", "net": "SIG2", "x_mm": 24.0, "y_mm": 10.0, "diameter_mm": 0.5},
+            ],
+            "lines": [
+                # 合法中心直连 + 主干精确中心线 T 接入
+                {"id": "ok_trunk", "net": "SIG1", "layer_id": 1, "start_mm": [10.0, 10.0], "end_mm": [14.0, 10.0], "width_mm": 0.2, "length_mm": 4.0, "angle_deg": 0.0},
+                {"id": "ok_t", "net": "SIG1", "layer_id": 1, "start_mm": [12.0, 10.0], "end_mm": [12.0, 12.0], "width_mm": 0.2, "length_mm": 2.0, "angle_deg": 90.0},
+                # 违规 RT-39(1): 侧边搭铜（起点停在 ok_trunk 侧面 0.03mm 处，终点接在 ok_t 端点）
+                {"id": "kiss1", "net": "SIG1", "layer_id": 1, "start_mm": [13.0, 10.03], "end_mm": [12.0, 12.0], "width_mm": 0.2, "length_mm": 2.21, "angle_deg": 116.9},
+                # 违规 RT-39(2): 焊盘边缘偏心止步 (0.5mm 偏心) + 过孔边缘偏心止步 (0.16mm 偏心)
+                {"id": "rim1", "net": "SIG2", "layer_id": 1, "start_mm": [20.5, 10.0], "end_mm": [23.84, 10.0], "width_mm": 0.2, "length_mm": 3.34, "angle_deg": 0.0},
+                # 违规 RT-39(3): 完全重叠重复线段
+                {"id": "dup1", "net": "SIG1", "layer_id": 1, "start_mm": [14.0, 10.0], "end_mm": [10.0, 10.0], "width_mm": 0.2, "length_mm": 4.0, "angle_deg": 0.0},
+            ],
+        }
+        audit = route_score.evaluate_board(synthetic_board, rules)
+        m = audit["metrics"]
+        self.assertEqual(m["side_kiss_count"], 1)
+        self.assertEqual(m["off_center_rim_count"], 2)
+        self.assertEqual(m["duplicate_track_count"], 1)
+        self.assertEqual(audit["cost_score"]["breakdown"]["improper_connections_x400"], 1600)
+        kinds = {x["kind"] for x in audit["violations_sample"]["improper_connections"]}
+        self.assertEqual(kinds, {"side_kiss", "off_center_pad_rim", "off_center_via_rim", "duplicate_track"})
+
     def test_compare_audits_detects_regression(self):
         before = {"cost_score": {"total": 1000.0}}
         better = {"cost_score": {"total": 800.0}}
@@ -243,6 +283,10 @@ class TestCliBridgeAndDatasheet(unittest.TestCase):
     def test_open_project_rejects_missing_eprj3(self):
         with self.assertRaises(FileNotFoundError):
             cli_bridge.open_project(Path("lceda-pro.exe"), Path("nonexistent_demo.eprj3"))
+
+    def test_resolve_default_cli_prefers_env_override(self):
+        with mock.patch.dict(os.environ, {"LCEDA_PRO_CLI": "/custom/lceda-pro"}, clear=False):
+            self.assertEqual(cli_bridge.resolve_default_cli(), "/custom/lceda-pro")
 
     def test_extract_first_pcb_uuid_and_js_builder(self):
         with tempfile.TemporaryDirectory() as td:

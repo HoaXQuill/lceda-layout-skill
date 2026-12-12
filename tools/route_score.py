@@ -437,15 +437,117 @@ def evaluate_board(board: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str, An
                     "length_mm": round(float(ln["length_mm"]), 3),
                 })
 
+    # 5C. RT-39 侧边搭铜 / 焊盘与过孔偏心边缘止步 / 完全重叠重复线段检测
+    duplicate_tracks: List[Dict[str, Any]] = []
+    seen_track_keys: Dict[Tuple[str, int, Tuple[float, float], Tuple[float, float]], str] = {}
+    for ln in lines:
+        p1k = _pt_key(ln["start_mm"], decimals=3)
+        p2k = _pt_key(ln["end_mm"], decimals=3)
+        if p1k == p2k:
+            continue
+        tkey = (str(ln["net"]), int(ln["layer_id"]), min(p1k, p2k), max(p1k, p2k))
+        if tkey in seen_track_keys:
+            duplicate_tracks.append({
+                "id": ln["id"],
+                "duplicate_of": seen_track_keys[tkey],
+                "net": ln["net"],
+                "layer": layer_names.get(int(ln["layer_id"]), f"Layer_{ln['layer_id']}"),
+                "kind": "duplicate_track",
+                "xy_mm": [round(float(ln["start_mm"][0]), 3), round(float(ln["start_mm"][1]), 3)],
+                "length_mm": round(float(ln["length_mm"]), 3),
+            })
+        else:
+            seen_track_keys[tkey] = str(ln["id"])
+
+    copper_kiss_endpoints: List[Dict[str, Any]] = []
+    off_center_rim_endpoints: List[Dict[str, Any]] = []
+    if stub_check_enabled:
+        stub_line_ids = {s["id"] for s in dangling_stubs} | {s["id"] for s in buried_pad_stubs}
+        for ln in lines:
+            width_mm = float(ln.get("width_mm", 0.2))
+            if width_mm >= 1.0 or ln["id"] in stub_line_ids:
+                continue
+            net = str(ln["net"])
+            lid = int(ln["layer_id"])
+            lname = layer_names.get(lid, f"Layer_{lid}")
+            others = [o for o in lines_by_net_layer.get((net, lid), ()) if o["id"] != ln["id"]]
+            for pt in (
+                (float(ln["start_mm"][0]), float(ln["start_mm"][1])),
+                (float(ln["end_mm"][0]), float(ln["end_mm"][1])),
+            ):
+                min_ep = 999.0
+                min_seg = 999.0
+                nearest_o = None
+                for o in others:
+                    ox1, oy1 = float(o["start_mm"][0]), float(o["start_mm"][1])
+                    ox2, oy2 = float(o["end_mm"][0]), float(o["end_mm"][1])
+                    de = min(math.hypot(pt[0] - ox1, pt[1] - oy1), math.hypot(pt[0] - ox2, pt[1] - oy2))
+                    if de < min_ep:
+                        min_ep = de
+                    ds, _ = _point_to_segment_dist(pt[0], pt[1], ox1, oy1, ox2, oy2)
+                    if ds < min_seg:
+                        min_seg = ds
+                        nearest_o = o
+                if min_ep <= 0.005 or min_seg <= 0.015:
+                    continue
+                in_pr = _in_pour(net, lid, pt)
+                if in_pr:
+                    continue
+                hit_pads = [
+                    pd for pd in pads_by_net.get(net, ())
+                    if int(pd.get("layer_id", 12)) in (12, lid) and _point_touches_pad(pt, pd, tol=0.05)
+                ]
+                hit_vias = [
+                    v for v in vias_by_net.get(net, ())
+                    if math.hypot(pt[0] - float(v["x_mm"]), pt[1] - float(v["y_mm"])) <= 0.5 * float(v.get("diameter_mm", 0.5)) + 0.05
+                ]
+                if not hit_pads and not hit_vias:
+                    if nearest_o is not None:
+                        ow = float(nearest_o.get("width_mm", 0.2))
+                        if min_seg <= 0.5 * width_mm + 0.5 * ow + 0.08:
+                            copper_kiss_endpoints.append({
+                                "id": ln["id"],
+                                "net": net,
+                                "layer": lname,
+                                "kind": "side_kiss",
+                                "xy_mm": [round(pt[0], 3), round(pt[1], 3)],
+                                "centerline_gap_mm": round(min_seg, 4),
+                            })
+                elif hit_vias:
+                    bv = min(hit_vias, key=lambda v: math.hypot(pt[0] - float(v["x_mm"]), pt[1] - float(v["y_mm"])))
+                    dc = math.hypot(pt[0] - float(bv["x_mm"]), pt[1] - float(bv["y_mm"]))
+                    if dc > 0.08:
+                        off_center_rim_endpoints.append({
+                            "id": ln["id"],
+                            "net": net,
+                            "layer": lname,
+                            "kind": "off_center_via_rim",
+                            "xy_mm": [round(pt[0], 3), round(pt[1], 3)],
+                            "center_offset_mm": round(dc, 3),
+                        })
+                elif hit_pads:
+                    bp = min(hit_pads, key=lambda pd: math.hypot(pt[0] - float(pd["x_mm"]), pt[1] - float(pd["y_mm"])))
+                    dc = math.hypot(pt[0] - float(bp["x_mm"]), pt[1] - float(bp["y_mm"]))
+                    if dc > 0.12:
+                        off_center_rim_endpoints.append({
+                            "id": ln["id"],
+                            "net": net,
+                            "layer": lname,
+                            "kind": "off_center_pad_rim",
+                            "xy_mm": [round(pt[0], 3), round(pt[1], 3)],
+                            "center_offset_mm": round(dc, 3),
+                        })
+
     # 6. AGND / PGND 分离统计
     net_seg_counts: Dict[str, int] = defaultdict(int)
     for ln in lines:
         net_seg_counts[ln["net"]] += 1
 
-    # 7. §5.1 加权走线代价分（含 RT-11B / RT-33 / RT-35 / RT-36 / CU-14）
+    # 7. §5.1 加权走线代价分（含 RT-11B / RT-33 / RT-35 / RT-36 / RT-39 / CU-14）
     total_bends = bends_45 + bends_90 + len(bends_acute_foldback)
     fatal_angle_count = len(non_45_segments) + bends_90 + len(bends_acute_foldback)
     stub_total_count = len(dangling_stubs) + len(buried_pad_stubs)
+    improper_conn_count = len(copper_kiss_endpoints) + len(off_center_rim_endpoints) + len(duplicate_tracks)
     cost_breakdown = {
         "length_mm_x1": round(total_length_mm * 1.0, 2),
         "fatal_angles_x500": fatal_angle_count * 500,
@@ -457,6 +559,7 @@ def evaluate_board(board: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str, An
         "dangling_stubs_x400": stub_total_count * 400,
         "buried_pour_tracks_x200": len(buried_pour_wide_tracks) * 200,
         "duplicate_pours_x300": len(duplicate_pours) * 300,
+        "improper_connections_x400": improper_conn_count * 400,
     }
     total_cost = round(sum(cost_breakdown.values()), 2)
 
@@ -477,6 +580,9 @@ def evaluate_board(board: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str, An
             "buried_pour_wide_track_count": len(buried_pour_wide_tracks),
             "duplicate_pour_count": len(duplicate_pours),
             "pour_check_enabled": pour_check_enabled,
+            "side_kiss_count": len(copper_kiss_endpoints),
+            "off_center_rim_count": len(off_center_rim_endpoints),
+            "duplicate_track_count": len(duplicate_tracks),
             "fragment_lt_0_5mm_count": len(fragment_segments),
             "fragment_ratio_pct": round(100.0 * len(fragment_segments) / len(lines), 2) if lines else 0.0,
             "fragment_length_mm": round(fragment_length_mm, 2),
@@ -503,6 +609,7 @@ def evaluate_board(board: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str, An
             "dangling_stubs": (dangling_stubs + buried_pad_stubs)[:20],
             "buried_pour_wide_tracks": buried_pour_wide_tracks[:20],
             "duplicate_pours": duplicate_pours[:20],
+            "improper_connections": (copper_kiss_endpoints + off_center_rim_endpoints + duplicate_tracks)[:20],
             "acute_foldbacks": bends_acute_foldback[:20],
             "return_vias_over_1mm": vias_over_1mm[:20],
         },
@@ -524,9 +631,10 @@ def compare_audits(before_audit: Dict[str, Any], after_audit: Dict[str, Any]) ->
 
 
 def main() -> None:
+    default_rules = Path(__file__).resolve().parent.parent / "rules" / "lceda-rules.yaml"
     parser = argparse.ArgumentParser(description="对 board.json 运行规范判据与 §5.1 走线代价评分")
     parser.add_argument("--board", required=True, type=Path, help="输入 board.json 路径")
-    parser.add_argument("--rules", required=True, type=Path, help="输入 lceda-rules.yaml 路径")
+    parser.add_argument("--rules", default=default_rules, type=Path, help="输入 lceda-rules.yaml 路径（默认读取 Skill 自带规则）")
     parser.add_argument("--output", required=True, type=Path, help="输出 audit.json 路径")
     args = parser.parse_args()
 
@@ -540,6 +648,7 @@ def main() -> None:
         f"[OK] 评分完成: lines={m['total_lines']} frags<0.5mm={m['fragment_lt_0_5mm_count']}({m['fragment_ratio_pct']}%) "
         f"non45={m['non_45_segment_count']} longDiag={m['long_diagonal_gt_3mm_count']} "
         f"passThrough={m['component_passthrough_count']} stubs={m['dangling_stub_count']}+{m['buried_pad_stub_count']} "
+        f"kiss={m['side_kiss_count']}+{m['off_center_rim_count']} dupTrk={m['duplicate_track_count']} "
         f"buriedPourW={m['buried_pour_wide_track_count']} dupPours={m['duplicate_pour_count']} "
         f"bends90={m['bends_90_count']} foldbacks={m['bends_acute_foldback_count']} "
         f"t_junc={m['t_junction_node_count']} cost={audit['cost_score']['total']}"

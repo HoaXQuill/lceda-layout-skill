@@ -2,6 +2,23 @@
 
 本日志记录「立创 EDA 工程级绘板 Skill（`lceda-layout-skill`）」的持续工程迭代、实测归档与缺陷修复。
 
+## [v0.6.1] - 2026-12-12（SITO Buck 实战深度沉淀版）
+
+### 新增 active 检出规则与工程实战沉淀
+- **新增第 11 项 `active` 几何检测规则 `RT-39`（`rules/lceda-rules.yaml`、`tools/route_score.py`、`SKILL.md`）**：
+  - 自动检出原生 DRC 易漏放的三类“铜到了就不连了”与叠铜缺陷：① 非功率走线末端未落中心线的**侧边搭铜**（`side_kiss_count`）；② 铺铜外止步于焊盘/过孔外缘而不入中心的**偏心止步**（`off_center_rim_count`）；③ 同网同层完全重叠的**重复线段**（`duplicate_track_count`，规避 `180°` 假折返），并纳入 `improper_connections_x400` 走线代价扣分项与单元测试（扩充至 **18 项全通过**）。
+- **新增 `references/cli_workflow.md` 陷阱 #8–#12（共 12 项实测排雷陷阱）**：
+  - 沉淀 `.eprj2` SQLite 自动提交备份与**单次原子全删**（禁 200 条分块删除诱发间隙自动合并）；
+  - 沉淀批量删线遗留孤立 `TEARDROP` 导致 `copperThickness1oz` 假 DRC 报错的 **`importProjectByProjectFile` 官方净化重导闭环**，以及极隐蔽的 **`.epru` 末行丢弃陷阱**（重导后必验 `lineCnt` 与 `ratlineTotal === 0`）；
+  - 沉淀建新线触发共线自动合并突破 `RT-11B`（`>3 mm` 长斜线须插 `≥0.55 mm` 正交短阶阻断合并）、`getAll()` 画布水合轮询防 `null.map` 竞态、`close_session` 等 `≥2 s` 释放 SQLite 锁、1 MB 载荷上限（`CODE_TOO_LARGE`）分片上传与覆铜优先级漂移；
+  - 沉淀 **文档级「对象显示开关（`PRIMITIVE`）」陷阱**：指出 `["PRIMITIVE","PROPERTY"] = display: false` 会在 `Top Silkscreen Layer` 已打开且 `valueVisible: true` 时仍将全部器件位号隐身，明确交付前须同时核查 `LAYER.show === true` 与 `PRIMITIVE(PROPERTY/COMPONENT/COMPONENTSILK/TEARDROP).display === true`。
+- **扩充 `references/pcb-problem-scenarios.md` 至 20 类实战情景（`S01`–`S20`）**：
+  - 扩展 `S16`（新增混合丝印范式与 `PRIMITIVE` 对象显示开关门禁），新增 `S19`（6 步居中去碎线流水线：消搭铜偏心 → 统一 `0.16 mm` 无故缩颈线宽并共线合并 → 清焊盘内微折网与共线重叠去重 → 16 节点长窗口抽稀与干线/T-Y 支路滑移 → 舒展 `<0.5 mm` 小倒角 → `≤0.0015 mm` 严格复核）与 `S20`（孤立泪滴净化重导 SOP 与 4 项交卷门禁）。
+- **增强 OpenAI Codex 与多宿主开箱兼容性**：
+  - 新增标准 Codex UI/策略元数据 `agents/openai.yaml`（通过 Codex 官方 `quick_validate.py` 校验）；
+  - 升级 `tools/cli_bridge.py` 按 `LCEDA_PRO_CLI` 环境变量 → `PATH` 中 `lceda-pro` → 常见安装目录自动寻址，并补齐 Windows UTF-8 输出保护；
+  - 升级 `tools/route_score.py` 默认解析 Skill 目录内置 `rules/lceda-rules.yaml`，在任意 PCB 工程目录下省略 `--rules` 亦可直接运行；单元测试扩充至 **19 项全通过**。
+
 ## [v0.6.0] - 2026-12-12（本地融合旗舰版）
 
 ### 双边优势融合与核心引擎升级

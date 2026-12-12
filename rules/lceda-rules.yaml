@@ -1,11 +1,12 @@
-# 机器可读 PCB 工程规范判据（v0.6.0 融合旗舰版：共 22 条，其中 10 条 active、12 条 todo）
+# 机器可读 PCB 工程规范判据（v0.6.1 融合旗舰版：共 23 条，其中 11 条 active、12 条 todo）
 # 说明：
 # - 工程内部坐标与线宽单位为 mil（1 mil = 0.0254 mm），epru_reader.py 已统一换算为 mm，
 #   并支持 .eprj3/.epcb2/.epro2/.epru 原生导出 pads[] 与 pours[] 几何数据。
 # - status: active 表示已在 tools/route_score.py 中实现自动核验；status: todo 表示待后续迭代补齐。
-# - 编号说明：RT-34 归位为 LCEDA-RULES.md §5.1「密脚禁盘间直接搭桥」，悬空死桩统一编号为 RT-35（已 active）。
+# - 编号说明：RT-34 归位为 LCEDA-RULES.md §5.1「密脚禁盘间直接搭桥」，悬空死桩统一编号为 RT-35（已 active），
+#   侧边搭铜/偏心止步/重叠重复线段统一编号为 RT-39（已 active）。
 
-version: "0.6.0"
+version: "0.6.1"
 source_doc: "rules/LCEDA-RULES.md"
 
 rules:
@@ -71,6 +72,14 @@ rules:
     阈值: 0
     证据字段: "lines[], pours[]"
     来源§: "§4.1 / §5.1 RT-36 / SKILL §2"
+    status: active
+
+  - id: "RT-39"
+    判据: "严禁“铜到了就不连了”：非功率走线（<1.0 mm）末端禁止仅靠铜皮侧边搭接其他导线（未落中心线）、或在铺铜外偏心止步于焊盘/过孔边缘而不入中心，且禁止同网同层完全重叠重复线段"
+    单位: "count"
+    阈值: 0
+    证据字段: "lines[], pads[], vias[], pours[]"
+    来源§: "§4.1 / §5.1 RT-39 / SKILL §2"
     status: active
 
   - id: "CU-14"

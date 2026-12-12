@@ -19,12 +19,35 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 SUPPORTED_OPEN_EXTS = {".eprj", ".eprj2", ".eprj3", ".elib"}
+
+
+def resolve_default_cli() -> str:
+    """自动解析本机 lceda-pro CLI 路径：LCEDA_PRO_CLI -> PATH -> 常见安装目录。"""
+    env_cli = os.environ.get("LCEDA_PRO_CLI", "").strip()
+    if env_cli:
+        return env_cli
+    found = shutil.which("lceda-pro") or (shutil.which("lceda-pro.exe") if os.name == "nt" else None)
+    if found:
+        return found
+    if os.name == "nt":
+        for candidate in (
+            r"C:\Program Files\LCEDA-Pro\lceda-pro.exe",
+            r"C:\Program Files (x86)\LCEDA-Pro\lceda-pro.exe",
+            r"C:\Program Files\EasyEDA Pro\lceda-pro.exe",
+            r"D:\app\lceda-pro\lceda-pro.exe",
+        ):
+            if Path(candidate).is_file():
+                return candidate
+        return r"D:\app\lceda-pro\lceda-pro.exe"
+    return "lceda-pro"
 
 
 def extract_first_pcb_uuid(project_path: Path) -> Optional[str]:
@@ -207,9 +230,14 @@ def run_drc_and_repour(
 
 
 def main() -> None:
-    default_cli = r"D:\app\lceda-pro\lceda-pro.exe" if os.name == "nt" else "lceda-pro"
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    default_cli = resolve_default_cli()
     parser = argparse.ArgumentParser(description="嘉立创EDA专业版官方 lceda-pro CLI 桥接工具")
-    parser.add_argument("--cli", default=default_cli, help="lceda-pro 可执行文件路径")
+    parser.add_argument("--cli", default=default_cli, help="lceda-pro 可执行文件路径（默认自动从 LCEDA_PRO_CLI / PATH 解析）")
     parser.add_argument("--doctor", action="store_true", help="检查本机 lceda-pro CLI 连通性与版本")
     parser.add_argument("--drc", default=None, help="对指定 .eprj3 工程执行无头覆铜重建与严格 DRC")
     parser.add_argument("--doc-search", default=None, help="离线搜索官方 API 文档关键词")
