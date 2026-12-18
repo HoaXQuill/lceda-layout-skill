@@ -2,6 +2,62 @@
 
 本日志记录「立创 EDA 工程级绘板 Skill（`lceda-layout-skill`）」的持续工程迭代、实测归档与缺陷修复。
 
+## [v0.7.0] - 2026-12-18（双源终极融合版：上游 PR #34–#37 & 原理图 Skill + 本地 14 项 active 引擎与实物真值闭环）
+
+### 批判融合双方全部核心优势（上游 `staystrongluo-eng/lceda-layout-skill@8ae2114` × 本地 `v0.6.3`）
+- **新增独立原理图画图规范 Skill 与 `.esch2` 自动体检脚本**：
+  - 引入 [`skills/lceda-sch-rules/SKILL.md`](skills/lceda-sch-rules/SKILL.md) 与 [`skills/lceda-sch-rules/scripts/check_sch_rules.py`](skills/lceda-sch-rules/scripts/check_sch_rules.py)（完整 `SCH-*` 命名空间：A4 标题栏禁布、虚线分区框、5/10 栅格、红粗电源线、0 贴脚端口与分域地、7 条反例拦截），并挂载至根 `SKILL.md` §0 路由表。
+- **自动化几何质检引擎升级至 `14` 项 `active`（`rules/lceda-rules.yaml` v0.7.0 + `tools/route_score.py`）**：
+  - 完整保留本地独有且规则号零冲突的 **`RT-35`（悬空死桩/焊盘内孤立死段）、`RT-36`（埋铜粗线）、`RT-39`（侧边搭铜/偏心止步/重叠重线）、`CU-14`（嵌套重复铺铜）与 `macroDiag`（微锯齿伪装宏斜线）**；
+  - 融合激活上游 3 项关键 DFM/EMI 判据：**`DFM-01`**（盘中孔 Via-in-Pad 检出 + `fabrication.resin_plugged_via_ids` 显式同网例外声明）、**`PW-10`**（`SW` 节点铺铜面积上限 `100 mm²` + 复杂铺铜待人工复核标记）、**`RT-23`**（同网同层并行冗余双线候选，精准呼应 `S23` 平行闭环）；
+  - 新增 `score_model: "fused-v0.7.0"` 与 `coverage` 字段，`compare_audits()` 严格禁止混比不同评分模型版本。
+- **原生解析器 `tools/epru_reader.py`（schema `1.2`）边界安全加固与精准修复**：
+  - 融合上游安全机制：拒绝含多个未消歧 PCB 文件的压缩包/工程目录、PCB 数据强制严格 UTF-8 解码、导出 `regions[]`（禁布区）、`pours[].points_mm`/`geometry_exact`、`pads[].pad_type`/`pad_shape`/`hole_mm` 与 `LAYER` header-id 回退；
+  - 完整保留本地实测正确的 **底层封装 Y 轴镜像（`+lx, -ly`）**、`.epcb2` 空体 `{}` 墓碑压缩、`POLYGON` 异形焊盘世界坐标变换与 `["R", ...]` 矩形铺铜支持，并修复 `hole = {"width":0,"height":0}` 导致 SMD 焊盘被误判为 `has_hole=True` 的边界 Bug。
+- **新增交互式 2D 审板报告与默认只读安全清线工具**：
+  - 引入并增强 [`tools/visual_report.py`](tools/visual_report.py)（零依赖生成可缩放交互式 SVG/HTML 审板报告，全面展示 14 项 active KPI 与 P0/P1/P2 定位，区分样本与全量统计且禁止覆盖源工程）；
+  - 引入并适配 [`tools/auto_cleaner.py`](tools/auto_cleaner.py)（默认只读候选模式；仅 `--experimental-apply` 原子写入全新克隆副本，保留锁定走线并强制要求后续原生重铺铜与严格 DRC）。
+- **CLI 与 Gerber 闸门 Fail-Closed 非零退出码加固**：
+  - `tools/cli_bridge.py` 融合上游 Fail-Closed 校验与本地 `warnPassed`/`ratTotal`/`ruleName`/`cleanup_stale_headless_sessions()`：任意传输失败、DRC 未通过、存在 Warning、存在飞线或覆铜重建失败均置 `ok=False` 并以非零退出码退出；同时提供 `detect_default_cli` 兼容别名；
+  - `tools/gerber_gate.py` 升级为位号级一致性校验（忽略 `PAD\d+` 独立安装孔、拦截重复/缺失位号）并在校验失败时保留报告且返回非零退出码。
+- **完整保留 `origin/main`（`d587dc3`）严格“严禁更改 DRC 规则”前置条件与全部本地 `v0.6.3` 实战沉淀（`S23`–`S24`、CLI #16）**，合并扩展自动化单元测试至 **40+ 项全通过**。
+
+## [v0.6.3] - 2026-12-18（微观美学精修、残留会话自愈与封装物理真值升级版）
+
+### 新增工具防呆与自动化自愈（总计 23 项单元测试全通过）
+- **升级 `tools/cli_bridge.py` 自动清理同工程残留无头会话（`cleanup_stale_headless_sessions`）**：
+  - 根治先前无头 CLI 超时/中断残留 `headless: true` 僵尸会话锁住同一 `.eprj3` 路径，导致后续 `--drc` 反复报 `EXECUTION_ERROR: 指定的主题消息在对应的画布内没有相关订阅` 的顽疾；`run_drc_and_repour(..., headless=True)` 执行前自动仅销毁同路径的 `status == "alive" && headless is True` 会话，**严格不触碰用户可见 GUI（`headless is False`）窗口**（附新增单元测试 `test_cleanup_stale_headless_sessions_never_touches_gui`）。
+
+### 沉淀 SIMO Rev 2.4-Hybrid 实板特写与实物物理审计经验（`S23`–`S24` / CLI #16）
+- **新增 `references/cli_workflow.md` 陷阱 #16 并强化 #12 / #14**：
+  - **#12 补全 `L12` 多层与钻孔可见锁**：除 `PROPERTY/COMPONENTSILK` 外，强制核查 `LAYER 12 (Multi-Layer)` `show === true` 及 `["PRIMITIVE","ALL",12]`、`PADMETALLICDRILLING`、`PADNONMETALLICDRILLING` 全为 `display === true`，防止过孔与通孔钻孔在 GUI 隐身；同时核对用户 GUI 是否打开了另一路径的导入副本；
+  - **#14 升级圆弧背缘零凸耳泪滴**：明确过孔泪滴背缘收敛至 `≤0.88·R_via` 7 点半圆弧并跳过 `<0.82 mm` 极短焊盘-过孔桥接颈，根治“蝙蝠翼凸耳”；
+  - **#16 残留无头会话排雷**：归档 `session list` 排查与安全销毁规范。
+- **扩充 `references/pcb-problem-scenarios.md` 至 24 类实战情景（`S23`–`S24`）**：
+  - **`S23`**：沉淀冷 DRC `0/0/0/0` 仍被高倍特写揪出的 5 类微观缺陷——倒角探头毛刺、同层平行双线闭环/平行四边形、蝙蝠翼泪滴凸耳、`L12` 过孔隐身与删尘线段引发的 `0.003 mm` 微漂移假直角（含单网回归守卫与顶点吸附解法）；
+  - **`S24`**：沉淀「0 DRC 仍装不上/烧板/性能掉档」的实物交付核查体系——插件孔径公差（`孔径 ≥ 针径 + 0.30~0.35 mm`）、径向电容最大实体间隙、MLCC 封装偏压与 `X5R` 介质暴跌（禁 `0603 16 V X5R` 跑 `12 V+`）、贴片电阻稳态/脉冲功率与 `0 Ω` 真实阻值、`SOT-23 / TDSON-8 / TSOT-23` 实板热阻与 `PTC` 高温降额、双面去耦过孔 ESL、叠装加高排母与「过孔盖油」/ 交互式 BOM 交付门禁。
+- **同步更新 `SKILL.md`（保持 65 行常驻零膨胀）、`references/ei_dfm_mech.md`（§2.4）与 `references/power_topologies.md`**：将插件孔径公差、封装真实物理降额、双面去耦 ESL、长单端采样地弹与内层 `0.5 oz` 折减正式纳入 Phase 0 / Phase 4 / 独立审板模式（Review Mode）门禁。
+
+## [v0.6.2] - 2026-12-16（双面贴片 100×100 实战与批判去重升级版）
+
+### 根治 3 项工具真实缺陷与盲区（附新增单元测试，总计 22 项全通过）
+- **根治 `tools/epru_reader.py` 底层封装（`layerId == 2`）镜像轴写反 Bug**：
+  - 经 EasyEDA Pro `eda.pcb_PrimitivePad.getAll()` 对 242 颗底层器件 / 489 焊盘（含 `0°/90°/180°/270°` 与非对称 3 脚 SOT-23）逐一实测核验，确认内核对底层器件采用 **Y 轴镜像（`mx = +lx, my = -ly`）再旋 `comp_angle_deg`**（原 X 轴镜像导致全部 489 焊盘产生最高 `3.4012 mm` 误差并在 `route_score.py` 爆出 381 条假性底层 `dangling_stubs`）；修复后最大误差降至 `0.0018 mm`、角度偏差 `0/489`，直接裸跑 `epru_reader.py + route_score.py` 零误报。
+- **补强 `tools/route_score.py` 检出「微锯齿伪装长斜线」（`rippled_macro_diagonal_count` / `macroDiag`）**：
+  - 堵住“用 `≤0.45 mm` 短正交微台阶切碎 `>3.0 mm` 长斜线以规避单段 `RT-11B` 检查”的盲区，自动聚合连续 `45°/135°` 斜段 + `≤0.45 mm` 短正交台阶链并在累积斜长与跨度均 `>5.0 mm` 时拦截（豁免差分对蛇形等长）。
+- **升级 `tools/cli_bridge.py` 冷 DRC 输出字段**：
+  - 向后兼容地增补 `warnPassed`（`check(true, true, false)`）、`ruleName`（`getCurrentRuleConfigurationName()`）与 `ratTotal`（`getRatlines().total`），单次 `--drc` 即可同时验证 0 错误、0 警告、0 飞线与未篡改规则配置。
+
+### 批判去重、消除规范自相矛盾与新增工程闭环（`S21`–`S22` / CLI #13–#15）
+- **消除现有文档内部矛盾与冗余**：
+  - 修正 `rules/LCEDA-RULES.md` §5.1 过时文案（原写“目前没有现成脚本”）、统一 `RT-14` 与 `RT-11B`（`≤3.0 mm`）斜线口径、补全 `RT-04`/`PW-04` 与 `references/stackup_power.md` 对 **4 层高密双面贴片混合叠层（`L15` 完整分地 + `L16` 差分/信号/局部功率铜）** 的支持；
+  - 压缩 `references/cli_workflow.md` #9/#10/#12 中与 `pcb-problem-scenarios.md` `S16`/`S20` 重复的操作细则改为交叉链接，同时保持 `SKILL.md` 常驻篇幅零膨胀（`65` 行不变）。
+- **沉淀双面贴片与独立视觉 QA 实战经验（`cli_workflow #13–#15`、`pcb-problem-scenarios.md S21–S22`、`SKILL.md`）**：
+  - 写入 **严禁篡改/放宽 DRC 规则 + `RULE*` 哈希 `diff_body == 0` 校验**；
+  - 沉淀直写 `.epcb2` 实心内层过孔焊环（`"unusedInnerLayers": [], "propagationDelay": 0`）、原生 `NET.differentialName` 差分标签与可见零埋没雪滴泪滴；
+  - 沉淀 `keepIsland = False` 功率铺铜防细颈断连（离线 `NoPourClusters == 1` + `0.35–0.40 mm` 避 `RT-36` 桥接）与合成禁布包络保护关键功率铜皮/电感磁芯；
+  - 确立 **4 方向纯正交优先 A* + `≤0.8 mm` 45° 倒角**（根治 8 方向长斜穿）与 **Phase 4 独立多面板视觉 QA 必过门禁**（防“数值全 0 假象”）。
+
 ## [v0.6.1] - 2026-12-12（SITO Buck 实战深度沉淀版）
 
 ### 新增 active 检出规则与工程实战沉淀

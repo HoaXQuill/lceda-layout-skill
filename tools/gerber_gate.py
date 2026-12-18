@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -90,9 +91,21 @@ def verify_gerber_consistency(board_json_path: Path, gerber_zip_path: Path) -> D
         gko_bbox = _parse_gko_bbox_mm(zf.read(gko_name).decode("utf-8", errors="replace")) if gko_name else None
         via_info = _parse_drl_hits(zf.read(via_drl).decode("utf-8", errors="replace")) if via_drl else {"total_hits": 0, "by_tool_mm": {}}
         fpt_comp_count: Optional[int] = None
+        fpt_designators: set[str] = set()
+        fpt_named_rows = 0
         if fpt_name:
             fpt_data = json.loads(zf.read(fpt_name).decode("utf-8", errors="replace"))
-            fpt_comp_count = len(fpt_data.get("components", {}).get("rows", []))
+            comp_sec = fpt_data.get("components", {})
+            fpt_rows = comp_sec.get("rows", [])
+            fpt_fields = comp_sec.get("fields", [])
+            fpt_comp_count = len(fpt_rows)
+            name_idx = fpt_fields.index("COMPONENT_NAME") if "COMPONENT_NAME" in fpt_fields else (1 if fpt_rows and len(fpt_rows[0]) > 1 else 0)
+            for row in fpt_rows:
+                if isinstance(row, list) and len(row) > name_idx and row[name_idx]:
+                    name = str(row[name_idx]).strip()
+                    if name:
+                        fpt_named_rows += 1
+                        fpt_designators.add(name)
 
         copper_layers = [n for n in names if n.lower().endswith((".gtl", ".gbl", ".g1", ".g2", ".g3", ".g4"))]
 
@@ -103,7 +116,24 @@ def verify_gerber_consistency(board_json_path: Path, gerber_zip_path: Path) -> D
         outline_ok = dw <= 0.1 and dh <= 0.1
 
     via_ok = via_info["total_hits"] == board_via_count
-    comp_ok = (fpt_comp_count == board_comp_count) if fpt_comp_count is not None else True
+    board_designators = {str(c.get("designator", "")).strip() for c in board.get("components", []) if c.get("designator")}
+    missing_in_gerber: List[str] = []
+    extra_standalone_pads: List[str] = []
+    if fpt_comp_count is None:
+        comp_ok = True
+    elif board_designators and fpt_designators:
+        missing_in_gerber = sorted(board_designators - fpt_designators)
+        extras = sorted(fpt_designators - board_designators)
+        extra_standalone_pads = [x for x in extras if re.match(r"^PAD\d+$", x, re.IGNORECASE)]
+        unexpected_extras = [x for x in extras if x not in extra_standalone_pads]
+        comp_ok = (
+            len(missing_in_gerber) == 0
+            and len(unexpected_extras) == 0
+            and len(board_designators) == board_comp_count
+            and len(fpt_designators) == fpt_named_rows == fpt_comp_count
+        )
+    else:
+        comp_ok = fpt_comp_count == board_comp_count
 
     return {
         "board_source": board.get("source_file"),
@@ -125,13 +155,21 @@ def verify_gerber_consistency(board_json_path: Path, gerber_zip_path: Path) -> D
                 "passed": comp_ok,
                 "board_component_count": board_comp_count,
                 "flying_probe_component_count": fpt_comp_count,
+                "missing_in_gerber": missing_in_gerber,
+                "ignored_standalone_pads": extra_standalone_pads,
+                "identity_verified": bool(fpt_comp_count is not None and board_designators and fpt_designators and comp_ok),
             },
             "copper_layer_files": sorted(copper_layers),
         },
     }
 
 
-def main() -> None:
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(description="校验 Gerber 压缩包与原生工程 board.json 的一致性")
     parser.add_argument("--board", required=True, type=Path, help="输入 board.json 路径")
     parser.add_argument("--gerber", required=True, type=Path, help="输入 Gerber zip 路径")
@@ -141,8 +179,11 @@ def main() -> None:
     report = verify_gerber_consistency(args.board, args.gerber)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"[OK] Gerber 一致性校验: passed={report['passed']} checks={json.dumps(report['checks'], ensure_ascii=False)}")
+    passed = report["passed"]
+    status = "OK" if passed else "FAIL"
+    print(f"[{status}] Gerber 一致性校验: passed={report['passed']} checks={json.dumps(report['checks'], ensure_ascii=False)}")
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -50,6 +50,10 @@ def resolve_default_cli() -> str:
     return "lceda-pro"
 
 
+# 兼容上游调用别名
+detect_default_cli = resolve_default_cli
+
+
 def extract_first_pcb_uuid(project_path: Path) -> Optional[str]:
     """从 .eprj3 入口 JSON 的 profile.pcbs 中提取首个 PCB UUID 作为回退值。"""
     p = Path(project_path)
@@ -95,8 +99,16 @@ try {{
   repourErr = String(e && e.message ? e.message : e);
 }}
 const passed = await eda.pcb_Drc.check(true, false, false);
-const detail = passed ? null : await eda.pcb_Drc.checkDetailed();
-return {{ projectUuid: p ? p.uuid : null, pcbUuid, tabId, repourOk, repourErr, passed, detail }};
+const warnPassed = await eda.pcb_Drc.check(true, true, false);
+let ruleName = null;
+try {{ ruleName = await eda.pcb_Drc.getCurrentRuleConfigurationName(); }} catch (e) {{ ruleName = null; }}
+let ratTotal = null;
+try {{
+  const rat = await eda.pcb_Document.getRatlines();
+  ratTotal = rat && typeof rat.total === "number" ? rat.total : null;
+}} catch (e) {{ ratTotal = null; }}
+const detail = (passed && warnPassed) ? null : await eda.pcb_Drc.checkDetailed(true, true, false);
+return {{ projectUuid: p ? p.uuid : null, pcbUuid, tabId, ruleName, ratTotal, repourOk, repourErr, passed, warnPassed, detail }};
 """.strip()
 
 
@@ -204,14 +216,46 @@ def close_session(cli_path: Path, session_id: str, destroy: bool = True) -> Dict
     return _run_lceda_cmd(Path(cli_path), args)
 
 
+def _norm_project_path(p: str) -> str:
+    return os.path.normcase(os.path.normpath(str(p).strip().replace("/", os.sep)))
+
+
+def cleanup_stale_headless_sessions(cli_path: Path, project_path: Path) -> List[str]:
+    """清理同一工程残留的 headless=True 存活会话，严禁触碰用户可见 GUI（headless=False）。"""
+    listed = list_sessions(cli_path)
+    if not listed.get("ok"):
+        return []
+    sessions = (listed.get("json") or {}).get("value")
+    if not isinstance(sessions, list):
+        return []
+    target_norm = _norm_project_path(str(Path(project_path).resolve()))
+    closed_ids: List[str] = []
+    for item in sessions:
+        if not isinstance(item, dict):
+            continue
+        if item.get("status") != "alive" or item.get("headless") is not True:
+            continue
+        sess_path = item.get("path")
+        sid = str(item.get("sessionId") or "").strip()
+        if not sess_path or not sid:
+            continue
+        if _norm_project_path(sess_path) == target_norm:
+            res = close_session(cli_path, sid, destroy=True)
+            if res.get("ok"):
+                closed_ids.append(sid)
+    return closed_ids
+
+
 def run_drc_and_repour(
     cli_path: Path,
     project_path: Path,
     headless: bool = True,
     wait_ms: int = 4000,
 ) -> Dict[str, Any]:
-    """官方标准闭环：打开 .eprj3 -> 激活 PCB 画布 -> 重建全部覆铜 -> 执行严格 PCB DRC -> 清理会话。"""
+    """官方标准闭环：清理同工程残留无头会话 -> 打开 .eprj3 -> 激活 PCB 画布 -> 重建全部覆铜 -> 执行严格 PCB DRC -> 清理会话。"""
     proj = Path(project_path)
+    if headless:
+        cleanup_stale_headless_sessions(cli_path, proj)
     opened = open_project(cli_path, proj, headless=headless)
     if not opened["ok"]:
         return {"ok": False, "stage": "open", "detail": opened}
@@ -256,14 +300,37 @@ def main() -> None:
         parser.error("请至少指定 --doctor、--drc <工程.eprj3> 或 --doc-search <关键词> 之一。")
         return
 
+    if args.drc and not (args.doctor or args.doc_search):
+        native = (res.get("result") or {}).get("json") or {}
+        value = native.get("value") or {}
+        repour = value.get("repourOk")
+        warn_ok = value.get("warnPassed") is not False
+        rat_ok = value.get("ratTotal") in (None, 0)
+        verified = bool(
+            res.get("ok")
+            and native.get("ok")
+            and value.get("passed") is True
+            and warn_ok
+            and rat_ok
+            and value.get("repourErr") is None
+            and repour is not None
+            and repour is not False
+        )
+        res["transport_ok"] = bool(res.get("ok"))
+        res["ok"] = verified
+        res["verified"] = verified
+
     text = json.dumps(res, ensure_ascii=False, indent=2)
     if args.output:
         out_path = Path(args.output)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(text, encoding="utf-8")
-        print(f"[OK] 已写入 {out_path} (ok={res.get('ok')})")
+        status = "OK" if res.get("ok") else "FAIL"
+        print(f"[{status}] 已写入 {out_path} (ok={res.get('ok')})")
     else:
         print(text)
+    if not res.get("ok"):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

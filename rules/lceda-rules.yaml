@@ -1,13 +1,13 @@
-# 机器可读 PCB 工程规范判据（v0.6.1 融合旗舰版：共 23 条，其中 11 条 active、12 条 todo）
+# 机器可读 PCB 工程规范判据（v0.7.0 终极融合版：共 23 条，其中 14 条 active、9 条 todo）
 # 说明：
 # - 工程内部坐标与线宽单位为 mil（1 mil = 0.0254 mm），epru_reader.py 已统一换算为 mm，
-#   并支持 .eprj3/.epcb2/.epro2/.epru 原生导出 pads[] 与 pours[] 几何数据。
+#   并支持 .eprj3/.epcb2/.epro2/.epru 原生导出 pads[]、pours[] 与 regions[] 几何数据。
 # - status: active 表示已在 tools/route_score.py 中实现自动核验；status: todo 表示待后续迭代补齐。
 # - 编号说明：RT-34 归位为 LCEDA-RULES.md §5.1「密脚禁盘间直接搭桥」，悬空死桩统一编号为 RT-35（已 active），
 #   侧边搭铜/偏心止步/重叠重复线段统一编号为 RT-39（已 active），零长/微折角与电感磁芯穿线归位为 RT-40/RT-41，
-#   L3 内电层电源分割范式归位为 PW-11（PW-09/PW-10 与 §7 严格一一对应）。
+#   L3 内电层电源分割范式归位为 PW-11（PW-09/PW-10 与 §7 严格一一对应）；v0.7.0 同步激活 DFM-01 / PW-10 / RT-23。
 
-version: "0.6.1"
+version: "0.7.0"
 source_doc: "rules/LCEDA-RULES.md"
 
 rules:
@@ -100,12 +100,12 @@ rules:
     status: active
 
   - id: "RT-23"
-    判据: "同一网络在同一层禁止并行冗余走线（间距 < 2W）"
+    判据: "同一网络在同一层禁止并行冗余走线（间距 < 2W 且重叠 >= 0.5 mm，候选核验）"
     单位: "W"
-    阈值: "TODO"
+    阈值: 2.0
     证据字段: "lines[].net, lines[].layer, lines[].segments"
     来源§: "§5 RT-23"
-    status: todo
+    status: active
 
   - id: "RT-32"
     判据: "禁止焊盘长边垂直 T 字形引出，须沿长轴短边中心引出"
@@ -148,20 +148,20 @@ rules:
     status: todo
 
   - id: "PW-10"
-    判据: "DC-DC 功率回路 SW 节点须短粗铺铜直连，单节点铜皮面积严禁超过 100 mm²"
+    判据: "DC-DC 功率回路 SW 节点须短粗铺铜直连，单节点铜皮面积严禁超过 100 mm²（复杂铺铜标待复核）"
     单位: "mm2"
     阈值: 100.0
-    证据字段: "pours[].net, pours[].area_mm2"
+    证据字段: "pours[].net, pours[].area_mm2, pours[].geometry_exact"
     来源§: "§7 PW-10 / references/stackup_power.md §2"
-    status: todo
+    status: active
 
   - id: "DFM-01"
-    判据: "未声明树脂塞孔工艺时，严禁在贴片焊盘（0402/0603/QFN/BGA）内部直接打过孔（Via-in-Pad）"
+    判据: "未显式声明树脂塞孔工艺（fabrication.resin_plugged_via_ids 且同网匹配）时，严禁在贴片焊盘内部直接打过孔（Via-in-Pad）"
     单位: "count"
     阈值: 0
-    证据字段: "vias[].xy_mm, pads[].bbox_mm, pads[].has_hole"
+    证据字段: "vias[].xy_mm, pads[].x_mm, pads[].width_mm, pads[].pad_type"
     来源§: "references/ei_dfm_mech.md §2"
-    status: todo
+    status: active
 
   - id: "DFM-02"
     判据: "位号与极性丝印严禁与裸露焊盘或开窗过孔重叠，确保焊接与维修可读性"

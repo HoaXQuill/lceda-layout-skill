@@ -91,6 +91,38 @@ class TestEpruUnitConversion(unittest.TestCase):
             self.assertEqual(m["duplicate_pour_count"], 1)
             self.assertEqual(m["buried_pour_wide_track_count"], 1)
 
+    def test_bottom_layer_y_mirror_transform_and_asymmetric_sot23(self):
+        """验证底层封装（layerId==2）按 EasyEDA Pro 实测 Y 轴镜像 (+lx, -ly) 再旋转 angle。"""
+        epcb_lines = [
+            '{"type":"DOCHEAD","ticket":1}||{"docType":"FOOTPRINT","uuid":"fp_sot23"}|',
+            '{"type":"PAD","ticket":2,"id":"p1"}||{"layerId":1,"num":"1","centerX":-40,"centerY":-50,"padAngle":0,"hole":null,"defaultPad":{"padType":"RECT","width":24,"height":32}}|',
+            '{"type":"PAD","ticket":3,"id":"p2"}||{"layerId":1,"num":"2","centerX":40,"centerY":-50,"padAngle":0,"hole":null,"defaultPad":{"padType":"RECT","width":24,"height":32}}|',
+            '{"type":"PAD","ticket":4,"id":"p3"}||{"layerId":1,"num":"3","centerX":0,"centerY":50,"padAngle":0,"hole":null,"defaultPad":{"padType":"RECT","width":24,"height":32}}|',
+            '{"type":"DOCHEAD","ticket":5}||{"docType":"PCB"}|',
+            '{"type":"LAYER","ticket":6,"id":"2"}||{"layerId":2,"use":true,"layerType":"SIGNAL","layerName":"BottomLayer"}|',
+            '{"type":"POLY","ticket":7,"id":"outline"}||{"layerId":11,"path":[0,0,"L",0,1000,1000,1000,1000,0,0,0]}|',
+            '{"type":"COMPONENT","ticket":8,"id":"d0"}||{"layerId":2,"x":500,"y":500,"angle":0,"attrs":{}}|',
+            '{"type":"ATTR","ticket":9,"id":"a0"}||{"parentId":"d0","key":"Footprint","value":"fp_sot23"}|',
+            '{"type":"ATTR","ticket":10,"id":"a0d"}||{"parentId":"d0","key":"Designator","value":"D0"}|',
+            '{"type":"COMPONENT","ticket":11,"id":"d90"}||{"layerId":2,"x":200,"y":200,"angle":90,"attrs":{}}|',
+            '{"type":"ATTR","ticket":12,"id":"a90"}||{"parentId":"d90","key":"Footprint","value":"fp_sot23"}|',
+            '{"type":"ATTR","ticket":13,"id":"a90d"}||{"parentId":"d90","key":"Designator","value":"D90"}|',
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            epcb = Path(td) / "bot.epcb2"
+            epcb.write_text("\n".join(epcb_lines) + "\n", encoding="utf-8")
+            board = epru_reader.parse_epru(epcb)
+            by_dp = {(p["designator"], p["pad_num"]): p for p in board["pads"]}
+            self.assertEqual(by_dp[("D0", "1")]["layer_id"], 2)
+            self.assertAlmostEqual(by_dp[("D0", "1")]["x_mm"], (500 - 40) * 0.0254, places=3)
+            self.assertAlmostEqual(by_dp[("D0", "1")]["y_mm"], (500 + 50) * 0.0254, places=3)
+            self.assertAlmostEqual(by_dp[("D0", "3")]["x_mm"], 500 * 0.0254, places=3)
+            self.assertAlmostEqual(by_dp[("D0", "3")]["y_mm"], (500 - 50) * 0.0254, places=3)
+            self.assertAlmostEqual(by_dp[("D90", "1")]["x_mm"], (200 - 50) * 0.0254, places=3)
+            self.assertAlmostEqual(by_dp[("D90", "1")]["y_mm"], (200 - 40) * 0.0254, places=3)
+            self.assertAlmostEqual(by_dp[("D90", "3")]["x_mm"], (200 + 50) * 0.0254, places=3)
+            self.assertAlmostEqual(by_dp[("D90", "3")]["y_mm"], 200 * 0.0254, places=3)
+
 
 class TestRouteScore(unittest.TestCase):
     def test_load_rules_and_evaluate_case1(self):
@@ -129,6 +161,34 @@ class TestRouteScore(unittest.TestCase):
         self.assertEqual(m["component_passthrough_count"], 1)
         self.assertEqual(audit["violations_sample"]["long_diagonal_segments"][0]["net"], "SIG_B")
         self.assertEqual(audit["violations_sample"]["component_passthroughs"][0]["component"], "100nF")
+
+    def test_rt11b_rippled_macro_diagonal_detection(self):
+        """验证短阶微锯齿伪装的长斜线（单段均 <=3.0mm 但串成 >5.0mm 斜拉链）可被 macroDiag 精准捕获。"""
+        import math
+        rules = route_score.load_rules_yaml(ROOT / "rules/lceda-rules.yaml")
+        pts = [(0.0, 0.0), (1.414, 1.414), (1.564, 1.414), (2.978, 2.828), (2.978, 2.978), (4.392, 4.392), (4.542, 4.392), (5.956, 5.806)]
+        lines = []
+        for idx in range(len(pts) - 1):
+            x1, y1 = pts[idx]
+            x2, y2 = pts[idx + 1]
+            dx, dy = x2 - x1, y2 - y1
+            ang = math.degrees(math.atan2(dy, dx)) % 180.0
+            lines.append({
+                "id": f"m{idx}", "net": "SIG_RIPPLE", "layer_id": 2,
+                "start_mm": [x1, y1], "end_mm": [x2, y2],
+                "length_mm": round(math.hypot(dx, dy), 4), "angle_deg": round(ang, 2), "width_mm": 0.2,
+            })
+        lines.append({"id": "ok_d", "net": "SIG_OK", "layer_id": 2, "start_mm": [20.0, 20.0], "end_mm": [20.707, 20.707], "length_mm": 1.0, "angle_deg": 45.0, "width_mm": 0.2})
+        synthetic_board = {
+            "source_file": "synthetic_ripple.eprj3",
+            "layers": [{"layer_id": 2, "layer_name": "BottomLayer"}],
+            "components": [], "lines": lines, "vias": [],
+        }
+        audit = route_score.evaluate_board(synthetic_board, rules)
+        m = audit["metrics"]
+        self.assertEqual(m["long_diagonal_gt_3mm_count"], 0)
+        self.assertEqual(m["rippled_macro_diagonal_count"], 1)
+        self.assertEqual(audit["violations_sample"]["rippled_macro_diagonals"][0]["net"], "SIG_RIPPLE")
 
     def test_rt35_dangling_stub_and_buried_pad_stub_detection(self):
         rules = route_score.load_rules_yaml(ROOT / "rules/lceda-rules.yaml")
@@ -289,6 +349,28 @@ class TestCliBridgeAndDatasheet(unittest.TestCase):
         with mock.patch.dict(os.environ, {"LCEDA_PRO_CLI": "/custom/lceda-pro"}, clear=False):
             self.assertEqual(cli_bridge.resolve_default_cli(), "/custom/lceda-pro")
 
+    def test_cleanup_stale_headless_sessions_never_touches_gui(self):
+        with tempfile.TemporaryDirectory() as td:
+            proj = Path(td) / "demo.eprj3"
+            proj.write_text("{}", encoding="utf-8")
+            fake_sessions = {
+                "ok": True,
+                "json": {
+                    "value": [
+                        {"sessionId": "gui-alive", "status": "alive", "headless": False, "path": str(proj)},
+                        {"sessionId": "hl-match", "status": "alive", "headless": True, "path": proj.as_posix()},
+                        {"sessionId": "hl-closed", "status": "closed", "headless": True, "path": str(proj)},
+                        {"sessionId": "hl-other", "status": "alive", "headless": True, "path": str(Path(td) / "other.eprj3")},
+                    ]
+                },
+            }
+            with mock.patch.object(cli_bridge, "list_sessions", return_value=fake_sessions), mock.patch.object(
+                cli_bridge, "close_session", return_value={"ok": True}
+            ) as mock_close:
+                closed = cli_bridge.cleanup_stale_headless_sessions(Path("lceda-pro.exe"), proj)
+                self.assertEqual(closed, ["hl-match"])
+                mock_close.assert_called_once_with(Path("lceda-pro.exe"), "hl-match", destroy=True)
+
     def test_extract_first_pcb_uuid_and_js_builder(self):
         with tempfile.TemporaryDirectory() as td:
             eprj = Path(td) / "demo.eprj3"
@@ -303,6 +385,9 @@ class TestCliBridgeAndDatasheet(unittest.TestCase):
             self.assertIn("eda.dmt_EditorControl.openDocument(pcbUuid)", js)
             self.assertIn('"5e54e03f8ccaa776"', js)
             self.assertIn("3000", js)
+            self.assertIn("eda.pcb_Drc.check(true, true, false)", js)
+            self.assertIn("eda.pcb_Drc.getCurrentRuleConfigurationName()", js)
+            self.assertIn("eda.pcb_Document.getRatlines()", js)
 
     def test_datasheet_missing_layout_marks_blocked(self):
         res = extract_layout.map_to_measurable_criteria([], doc_name="empty.pdf")
