@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2338" height="1190" viewBox="0 0 1169 595" role="img" aria-labelledby="title desc">
+  <title id="title">5 V 输入与 3.3 V 供电 · 原理图排版示例</title>
+  <desc id="desc">上排从 J101 经 F101 到 U101 和 3V3，下排为指示、采样与 J102。仅展示图框内的内容区，器件与参数均为示例。</desc>
+  <defs>
+    <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M10 0H0V10" fill="none" stroke="#e7e7db" stroke-width=".6"/>
+    </pattern>
+    <style>
+      text {font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "Arial", sans-serif; fill:#202e31; font-size:11px}
+      .title {font-size:20px;font-weight:700;fill:#102c32}
+      .head {font-size:13px;font-weight:700;fill:#135247}
+      .index {font-size:12px;fill:#366962}
+      .ref {font-size:11px;font-weight:700}
+      .net {fill:#34366e;font-size:10px;font-weight:600}
+      .pin {font-size:9px}
+      .meta {font-size:11px;fill:#325653;letter-spacing:1px}
+      .foot {font-size:12px;font-weight:700;fill:#135247}
+      .hint {font-size:10px;fill:#536261}
+      .wire {stroke:#3c6c43;stroke-width:1.55;fill:none;stroke-linejoin:round;stroke-linecap:square}
+      .sym {stroke:#19292c;stroke-width:1.35;fill:#fffef9;stroke-linejoin:round}
+      .line {stroke:#19292c;stroke-width:1.35;fill:none}
+      .gnd {stroke:#673930;stroke-width:1.2;fill:none}
+      .bar {stroke:#47615a;stroke-width:1;fill:none}
+    </style>
+  </defs>
+  <rect width="1169" height="595" fill="#fffef9"/>
+  <rect width="1169" height="595" fill="url(#grid)"/>
+  <!-- Page header and functional headings -->
+  <text x="45" y="39" class="title">5 V 输入与 3.3 V 供电</text>
+  <text x="420" y="37" class="meta">电源监测    /    排版示例</text>
+  <text x="1125" y="37" class="meta" text-anchor="end">POWER     /     01     /     A4</text>
+  <path class="bar" d="M40 56H1130M40 265H1130M40 500H1130"/>
+  <text x="45" y="85" class="head"><tspan class="index">01 </tspan><tspan x="74">输入保护与滤波</tspan></text>
+  <text x="420" y="85" class="head"><tspan class="index">02 </tspan><tspan x="449">3.3 V 线性稳压</tspan></text>
+  <text x="790" y="85" class="head"><tspan class="index">03 </tspan><tspan x="819">输出旁路与测量</tspan></text>
+  <text x="45" y="294" class="head"><tspan class="index">04 </tspan><tspan x="74">电源指示</tspan></text>
+  <text x="420" y="294" class="head"><tspan class="index">05 </tspan><tspan x="449">电压采样</tspan></text>
+  <text x="790" y="294" class="head"><tspan class="index">06 </tspan><tspan x="819">接口引出</tspan></text>
+  <!-- Input and output share one baseline. Only junctions have a dot. -->
+  <path class="wire" d="M125 165H185M215 165H295H355H425H535M125 215H210H295H425M210 215V235"/>
+  <path class="wire" d="M295 165V187M295 193V215M355 165V125M425 165V187M425 193V215"/>
+  <path class="wire" d="M620 205V235M705 165H805H905H1005H1105V135"/>
+  <path class="wire" d="M805 165V187M805 193V215H855H905V193M905 187V165M855 215V235M1005 165V125"/>
+  <rect class="sym" x="45" y="150" width="80" height="80"/>
+  <text x="45" y="121" class="ref">J101</text>
+  <text x="45" y="136">电源输入</text>
+  <text x="135" y="160" class="pin" text-anchor="middle">1</text>
+  <text x="135" y="210" class="pin" text-anchor="middle">2</text>
+  <text x="114" y="169" text-anchor="end">5V_IN</text>
+  <text x="114" y="219" text-anchor="end">GND</text>
+  <rect class="sym" x="185" y="159" width="30" height="12"/>
+  <path class="line" d="M185 165H215"/>
+  <text x="200" y="148" class="ref" text-anchor="middle">F101</text>
+  <text x="200" y="188" text-anchor="middle">0.5 A</text>
+  <text x="265" y="155" class="net" text-anchor="middle">VIN_5V</text>
+  <path class="line" d="M284 187h22M284 193h22"/>
+  <text x="312" y="188" class="ref">C101</text>
+  <text x="312" y="203">10 µF</text>
+  <path class="line" d="M414 187h22M414 193h22"/>
+  <text x="442" y="188" class="ref">C102</text>
+  <text x="442" y="203">100 nF</text>
+  <rect class="sym" x="351.5" y="121.5" width="7" height="7"/>
+  <text x="365" y="129" class="ref">TP101</text>
+  <path class="gnd" d="M199 235h22m-18 4h14m-11 4h8"/>
+  <rect class="sym" x="535" y="145" width="170" height="60"/>
+  <text x="535" y="116" class="ref">U101</text>
+  <text x="535" y="132">3.3 V LDO</text>
+  <text x="524" y="160" class="pin" text-anchor="middle">1</text>
+  <text x="716" y="160" class="pin" text-anchor="middle">3</text>
+  <text x="629" y="218" class="pin">2</text>
+  <text x="548" y="169">IN</text>
+  <text x="692" y="169" text-anchor="end">OUT</text>
+  <text x="620" y="196" text-anchor="middle">GND</text>
+  <path class="gnd" d="M609 235h22m-18 4h14m-11 4h8"/>
+  <path class="line" d="M794 187h22M794 193h22"/>
+  <text x="822" y="188" class="ref">C103</text>
+  <text x="822" y="203">10 µF</text>
+  <path class="line" d="M894 187h22M894 193h22"/>
+  <text x="922" y="188" class="ref">C104</text>
+  <text x="922" y="203">100 nF</text>
+  <rect class="sym" x="1001.5" y="121.5" width="7" height="7"/>
+  <text x="1015" y="129" class="ref">TP102</text>
+  <path class="line" d="M1093 135h24"/>
+  <text x="1105" y="129" class="net" text-anchor="middle">3V3</text>
+  <path class="gnd" d="M844 235h22m-18 4h14m-11 4h8"/>
+  <circle cx="295" cy="165" r="3.1" fill="#9d3827"/>
+  <circle cx="355" cy="165" r="3.1" fill="#9d3827"/>
+  <circle cx="425" cy="165" r="3.1" fill="#9d3827"/>
+  <circle cx="210" cy="215" r="3.1" fill="#9d3827"/>
+  <circle cx="295" cy="215" r="3.1" fill="#9d3827"/>
+  <circle cx="805" cy="165" r="3.1" fill="#9d3827"/>
+  <circle cx="905" cy="165" r="3.1" fill="#9d3827"/>
+  <circle cx="1005" cy="165" r="3.1" fill="#9d3827"/>
+  <circle cx="855" cy="215" r="3.1" fill="#9d3827"/>
+  <!-- Indicator, high-impedance voltage sense and a three-pin interface -->
+  <path class="wire" d="M75 335V365H475H1025M75 365V410H150M180 410H265M285 410H345V460"/>
+  <path class="line" d="M63 335h24"/>
+  <text x="75" y="329" class="net" text-anchor="middle">3V3</text>
+  <rect class="sym" x="150" y="405" width="30" height="10"/>
+  <text x="165" y="394" class="ref" text-anchor="middle">R101</text>
+  <text x="165" y="433" text-anchor="middle">1 kΩ</text>
+  <path class="sym" d="M265 399V421L285 410ZM285 398V422"/>
+  <path class="line" d="M280 398L291 387m-5 0h5v5M288 402L299 391m-5 0h5v5"/>
+  <text x="265" y="385" class="ref" text-anchor="end">D101</text>
+  <text x="275" y="440" text-anchor="middle">绿色 LED</text>
+  <path class="gnd" d="M334 460h22m-18 4h14m-11 4h8"/>
+  <path class="wire" d="M475 365V375M475 400V410H655H785H1025M475 410V420M475 445V460H565H655V438M655 432V410M565 460V475M785 410V385"/>
+  <rect class="sym" x="470" y="375" width="10" height="25"/>
+  <rect class="sym" x="470" y="420" width="10" height="25"/>
+  <text x="491" y="384" class="ref">R102</text>
+  <text x="491" y="399">10 kΩ</text>
+  <text x="491" y="429" class="ref">R103</text>
+  <text x="491" y="444">10 kΩ</text>
+  <path class="line" d="M644 432h22M644 438h22"/>
+  <text x="672" y="433" class="ref">C105</text>
+  <text x="672" y="448">100 nF</text>
+  <path class="gnd" d="M554 475h22m-18 4h14m-11 4h8"/>
+  <rect class="sym" x="781.5" y="381.5" width="7" height="7"/>
+  <text x="795" y="389" class="ref">TP103</text>
+  <text x="875" y="399" class="net">V_SENSE</text>
+  <text x="875" y="354" class="net">3V3</text>
+  <path class="wire" d="M1025 455H970V475"/>
+  <path class="gnd" d="M959 475h22m-18 4h14m-11 4h8"/>
+  <rect class="sym" x="1025" y="350" width="100" height="120"/>
+  <text x="1025" y="320" class="ref">J102</text>
+  <text x="1025" y="336">监测接口</text>
+  <text x="1015" y="360" class="pin" text-anchor="middle">1</text>
+  <text x="1037" y="369">3V3</text>
+  <text x="1015" y="405" class="pin" text-anchor="middle">2</text>
+  <text x="1037" y="414">V_SENSE</text>
+  <text x="1015" y="450" class="pin" text-anchor="middle">3</text>
+  <text x="1037" y="459">GND</text>
+  <circle cx="75" cy="365" r="3.1" fill="#9d3827"/>
+  <circle cx="475" cy="365" r="3.1" fill="#9d3827"/>
+  <circle cx="475" cy="410" r="3.1" fill="#9d3827"/>
+  <circle cx="655" cy="410" r="3.1" fill="#9d3827"/>
+  <circle cx="785" cy="410" r="3.1" fill="#9d3827"/>
+  <circle cx="565" cy="460" r="3.1" fill="#9d3827"/>
+  <!-- Non-electrical review notes -->
+  <text x="45" y="524" class="foot">电源测试点</text>
+  <text x="45" y="546">TP101 对地 5 V，TP102 对地 3.3 V。</text>
+  <text x="45" y="566">标称电压按图中示例给出，实际值随工况变化。</text>
+  <text x="420" y="524" class="foot">分压计算  /  R102、R103</text>
+  <text x="420" y="546">V_SENSE = 3.3 V × R103 / (R102 + R103)</text>
+  <text x="420" y="566">忽略负载时，TP103 对地为 1.65 V。</text>
+  <text x="790" y="524" class="foot">接口定义  /  J102</text>
+  <text x="790" y="546">1 脚供电，2 脚采样，3 脚接地。</text>
+  <text x="790" y="566">采样端接高阻输入。图示仅供排版参考。</text>
+</svg>

@@ -1,8 +1,8 @@
 interface:
-  display_name: "LCEDA PCB Layout"
-  short_description: "嘉立创EDA专业版 v0.6.1 工程级绘板、只读审板与原生质检闭环"
+  display_name: "LCEDA 原理图与 PCB"
+  short_description: "嘉立创 EDA 专业版原理图绘制与可读性检查、PCB 布局布线和审板"
   brand_color: "#2563EB"
-  default_prompt: "Use $lceda-layout-skill to design, route, or review this EasyEDA Pro PCB project with Phase 0-4 gates and automated checks."
+  default_prompt: "Use $lceda-layout-skill for this EasyEDA Pro project. For schematics, follow lceda-sch-rules in readable mode and verify connectivity and the rendered page. For PCB work, use the Phase 0-4 gates and automated checks."
 
 policy:
   allow_implicit_invocation: true

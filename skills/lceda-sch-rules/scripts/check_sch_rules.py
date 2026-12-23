@@ -6,9 +6,10 @@ Audits one or more `.esch2` files (or a project directory containing `sch/*/*.es
 against the quantitative `SCH-*` drafting rules defined in `lceda-sch-rules/SKILL.md`.
 
 Usage:
-    python check_sch_rules.py <path_to_project_dir_or_esch2>
+    python check_sch_rules.py <path_to_project_dir_or_esch2> [--profile readable|classic] [--strict]
 """
 
+import argparse
 import collections
 import glob
 import json
@@ -16,6 +17,8 @@ import math
 import os
 import re
 import sys
+
+from sch_readability import check_readability
 
 TITLE_BLOCK_X1 = 460.0
 TITLE_BLOCK_Y2 = 190.0
@@ -43,7 +46,7 @@ def parse_v3_docs(path):
     docs = []
     cur_head = None
     cur_recs = None
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         for line in f:
             line = line.strip()
             if not line or "||" not in line:
@@ -98,7 +101,47 @@ def is_power_net(name):
     return any(tok in u for tok in POWER_NET_HINTS)
 
 
-def check_sheet(path):
+def _check_classic_boxes(rects, texts, issues):
+    boxes = []
+    # Check module boxes (SCH-BX-01..05, SCH-SH-02, SCH-SH-03)
+    if not rects:
+        issues.append(("ERROR", "SCH-BX-01", "No module partition RECT boxes found on sheet"))
+    for rid, r in rects:
+        x1, x2 = min(r.get("dotX1", 0), r.get("dotX2", 0)), max(r.get("dotX1", 0), r.get("dotX2", 0))
+        y1, y2 = min(r.get("dotY1", 0), r.get("dotY2", 0)), max(r.get("dotY1", 0), r.get("dotY2", 0))
+        boxes.append((x1, x2, y1, y2))
+        if (r.get("strokeColor") or "").upper() != EXPECTED_RECT_COLOR or r.get("strokeStyle") != EXPECTED_RECT_STYLE or r.get("strokeWidth") != EXPECTED_RECT_WIDTH:
+            issues.append(("ERROR", "SCH-BX-01", f"Box [{x1},{x2}]x[{y1},{y2}] style mismatch: color={r.get('strokeColor')} style={r.get('strokeStyle')} width={r.get('strokeWidth')}"))
+        if r.get("fillColor") not in ("none", "", None) or r.get("radiusX") != EXPECTED_RECT_RADIUS or r.get("radiusY") != EXPECTED_RECT_RADIUS:
+            issues.append(("WARN", "SCH-BX-02", f"Box [{x1},{x2}]x[{y1},{y2}] fill/radius mismatch: fill={r.get('fillColor')} r=({r.get('radiusX')},{r.get('radiusY')})"))
+        if x1 < 30 or x2 > 1145 or y2 > 790:
+            issues.append(("WARN", "SCH-SH-02", f"Box [{x1},{x2}]x[{y1},{y2}] exceeds safe A4 area [35..1140, <=785]"))
+        if x2 > TITLE_BLOCK_X1 and y1 < TITLE_BLOCK_Y2:
+            issues.append(("ERROR", "SCH-SH-03", f"Box [{x1},{x2}]x[{y1},{y2}] overlaps A4 title block (X>={TITLE_BLOCK_X1}, Y<={TITLE_BLOCK_Y2}) [SCH-AP-01]"))
+        elif x2 > TITLE_BLOCK_X1 and y1 < SAFE_TITLE_CLEARANCE_Y:
+            issues.append(("WARN", "SCH-SH-03", f"Box [{x1},{x2}]x[{y1},{y2}] clearance above title block < 40 (Y1={y1} < {SAFE_TITLE_CLEARANCE_Y})"))
+
+    # Check module titles (SCH-BX-06..08)
+    for rid, tx in texts:
+        val = tx.get("value", "").strip()
+        if not re.match(r"^\d+\.\s+", val):
+            continue
+        x, y = tx.get("x", 0), tx.get("y", 0)
+        if (tx.get("color") or "").upper() != EXPECTED_TITLE_COLOR or tx.get("fontSize") != EXPECTED_TITLE_SIZE or not tx.get("fontWeight"):
+            issues.append(("WARN", "SCH-BX-06", f"Title '{val[:24]}' style mismatch: color={tx.get('color')} sz={tx.get('fontSize')} bold={tx.get('fontWeight')}"))
+        matched = [b for b in boxes if b[0] <= x <= b[1] and b[2] <= y <= b[3]]
+        if matched:
+            b = matched[0]
+            dx, dy = round(x - b[0], 1), round(y - b[3], 1)
+            if (dx, dy) != EXPECTED_TITLE_OFFSET:
+                issues.append(("WARN", "SCH-BX-07", f"Title '{val[:24]}' offset ({dx:+g},{dy:+g}) != (+12,-18)"))
+    return boxes
+
+
+def check_sheet(path, profile="readable"):
+    if profile not in ("readable", "classic"):
+        raise ValueError(f"Unknown schematic profile: {profile}")
+    classic = profile == "classic"
     sname = os.path.splitext(os.path.basename(path))[0]
     issues = []  # list of (severity, rule_id, message)
     docs = parse_v3_docs(path)
@@ -118,11 +161,14 @@ def check_sheet(path):
                         "partId": d.get("partId", ""),
                     }
             symbols[head["uuid"]] = {
+                "rects": [d for (t, _), d in recs.items() if t == "RECT"],
                 "title": meta.get("title", ""),
                 "docType": meta.get("docType"),
                 "pins": pins,
             }
         elif dt == "SCH_PAGE":
+            if sch is not None:
+                return sname, [("ERROR", "SCH-SH-00", "Multiple SCH_PAGE documents. Export one .esch2 per sheet.")]
             sch = recs
 
     if sch is None:
@@ -173,39 +219,10 @@ def check_sheet(path):
     if not has_a4:
         issues.append(("ERROR", "SCH-SH-01", "Missing standard Drawing-Symbol_A4 frame at (0,0)"))
 
-    # 2. Check module boxes (SCH-BX-01..05, SCH-SH-02, SCH-SH-03)
-    boxes = []
-    if not rects:
-        issues.append(("ERROR", "SCH-BX-01", "No module partition RECT boxes found on sheet"))
-    for rid, r in rects:
-        x1, x2 = min(r.get("dotX1", 0), r.get("dotX2", 0)), max(r.get("dotX1", 0), r.get("dotX2", 0))
-        y1, y2 = min(r.get("dotY1", 0), r.get("dotY2", 0)), max(r.get("dotY1", 0), r.get("dotY2", 0))
-        boxes.append((x1, x2, y1, y2))
-        if (r.get("strokeColor") or "").upper() != EXPECTED_RECT_COLOR or r.get("strokeStyle") != EXPECTED_RECT_STYLE or r.get("strokeWidth") != EXPECTED_RECT_WIDTH:
-            issues.append(("ERROR", "SCH-BX-01", f"Box [{x1},{x2}]x[{y1},{y2}] style mismatch: color={r.get('strokeColor')} style={r.get('strokeStyle')} width={r.get('strokeWidth')}"))
-        if r.get("fillColor") not in ("none", "", None) or r.get("radiusX") != EXPECTED_RECT_RADIUS or r.get("radiusY") != EXPECTED_RECT_RADIUS:
-            issues.append(("WARN", "SCH-BX-02", f"Box [{x1},{x2}]x[{y1},{y2}] fill/radius mismatch: fill={r.get('fillColor')} r=({r.get('radiusX')},{r.get('radiusY')})"))
-        if x1 < 30 or x2 > 1145 or y2 > 790:
-            issues.append(("WARN", "SCH-SH-02", f"Box [{x1},{x2}]x[{y1},{y2}] exceeds safe A4 area [35..1140, <=785]"))
-        if x2 > TITLE_BLOCK_X1 and y1 < TITLE_BLOCK_Y2:
-            issues.append(("ERROR", "SCH-SH-03", f"Box [{x1},{x2}]x[{y1},{y2}] overlaps A4 title block (X>={TITLE_BLOCK_X1}, Y<={TITLE_BLOCK_Y2}) [SCH-AP-01]"))
-        elif x2 > TITLE_BLOCK_X1 and y1 < SAFE_TITLE_CLEARANCE_Y:
-            issues.append(("WARN", "SCH-SH-03", f"Box [{x1},{x2}]x[{y1},{y2}] clearance above title block < 40 (Y1={y1} < {SAFE_TITLE_CLEARANCE_Y})"))
-
-    # 3. Check module titles (SCH-BX-06..08)
-    for rid, tx in texts:
-        val = tx.get("value", "").strip()
-        if not val:
-            continue
-        x, y = tx.get("x", 0), tx.get("y", 0)
-        if (tx.get("color") or "").upper() != EXPECTED_TITLE_COLOR or tx.get("fontSize") != EXPECTED_TITLE_SIZE or not tx.get("fontWeight"):
-            issues.append(("WARN", "SCH-BX-06", f"Title '{val[:24]}' style mismatch: color={tx.get('color')} sz={tx.get('fontSize')} bold={tx.get('fontWeight')}"))
-        matched = [b for b in boxes if b[0] <= x <= b[1] and b[2] <= y <= b[3]]
-        if matched:
-            b = matched[0]
-            dx, dy = round(x - b[0], 1), round(y - b[3], 1)
-            if (dx, dy) != EXPECTED_TITLE_OFFSET:
-                issues.append(("WARN", "SCH-BX-07", f"Title '{val[:24]}' offset ({dx:+g},{dy:+g}) != (+12,-18)"))
+    boxes = _check_classic_boxes(rects, texts, issues) if classic else []
+    positions = []
+    bodies = []
+    visible_attrs = dict(wire_attrs)
 
     # 4. Check components, mirroring, rotation, attribute visibility, netflags
     part_pin_pts = set()
@@ -219,7 +236,12 @@ def check_sheet(path):
         sym = symbols.get(amap.get("Symbol", {}).get("value", ""), {})
         dt = sym.get("docType")
         if dt not in (2, 18, 19):
+            if not classic and not sym:
+                issues.append(("ERROR", "SCH-RD-09", f"Unresolved symbol for {cid}. Export with symbol data."))
             continue
+        label = amap.get("Designator", {}).get("value") or amap.get("Net", {}).get("value") or cid
+        positions.append((label, c["x"], c["y"]))
+        visible_attrs[cid] = comp_attrs[cid]
         cx, cy = c.get("x", 0), c.get("y", 0)
         rot = c.get("rotation", 0)
         mir = c.get("isMirror", False)
@@ -238,10 +260,23 @@ def check_sheet(path):
                 issues.append(("ERROR", "SCH-BX-05", f"Component '{des}' at ({cx},{cy}) is outside all module boxes"))
             if re.match(r"^U\d+", des) and rot != 0:
                 issues.append(("ERROR", "SCH-PL-05", f"IC '{des}' rotation={rot}° (must be 0° upright)"))
+            if not classic:
+                for r in sym["rects"]:
+                    if c.get("partId") and r.get("partId") and c["partId"] != r["partId"]:
+                        continue
+                    if r.get("rotation") or (rot or 0) % 90:
+                        continue
+                    x1, y1 = transform_point(r["dotX1"], r["dotY1"], cx, cy, rot, mir)
+                    x2, y2 = transform_point(r["dotX2"], r["dotY2"], cx, cy, rot, mir)
+                    bodies.append((cid, label, (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))))
+                for key in ("Designator", "Name"):
+                    attr = amap.get(key, {})
+                    if not attr.get("value") or not attr.get("valueVisible"):
+                        issues.append(("ERROR", "SCH-LB-01", f"{des or cid}: missing visible {key}"))
             for a in comp_attrs[cid]:
                 k = a.get("key")
                 vv = a.get("valueVisible")
-                if k in ("Designator", "Name") and not vv:
+                if classic and k in ("Designator", "Name") and not vv:
                     issues.append(("WARN", "SCH-LB-01", f"Component '{des}' has '{k}' hidden"))
                 if k in ("Device", "Footprint", "Manufacturer Part", "Supplier Part", "Value", "Symbol", "LCSC Part Name") and vv:
                     issues.append(("ERROR", "SCH-LB-02", f"Component '{des}' exposes redundant attribute '{k}' on canvas"))
@@ -286,7 +321,7 @@ def check_sheet(path):
 
     for wid, segs in wire_lines.items():
         for a in wire_attrs[wid]:
-            if a.get("key") == "NET" and a.get("value"):
+            if classic and a.get("key") == "NET" and a.get("value"):
                 issues.append(("WARN", "SCH-NF-02", f"Wire {wid} has bare NETLABEL '{a.get('value')}' (prefer NetPort/Power/Ground symbol)"))
         touched_nets = set()
         for s in segs:
@@ -306,6 +341,8 @@ def check_sheet(path):
                 b2 = [idx for idx, b in enumerate(boxes) if b[0] <= x2 <= b[1] and b[2] <= y2 <= b[3]]
                 if not (b1 and b2 and (set(b1) & set(b2))):
                     wire_oob += 1
+            if not classic:
+                continue
             for (nx, ny), nlist in nf_pin_map.items():
                 if point_on_seg(nx, ny, x1, y1, x2, y2):
                     touched_nets.update(nlist)
@@ -320,6 +357,10 @@ def check_sheet(path):
                 if col != EXPECTED_PWR_WIRE_COLOR or sw != EXPECTED_PWR_WIRE_WIDTH:
                     pwr_uncolored.update(n for n in touched_nets if is_power_net(n))
 
+    if not classic:
+        check_readability(texts, rects, positions, bodies, visible_attrs, wire_lines, issues)
+        if not part_count:
+            issues.append(("ERROR", "SCH-RD-09", "No electronic parts found"))
     if non_ortho:
         issues.append(("ERROR", "SCH-WR-03", f"{non_ortho} non-orthogonal wire segment(s) found"))
     if zero_len:
@@ -345,31 +386,38 @@ def collect_files(target):
 
 
 def main():
-    if len(sys.argv) < 2:
-        print("Usage: python check_sch_rules.py <project_dir_or_esch2_file>")
-        sys.exit(2)
-
-    files = collect_files(sys.argv[1])
+    parser = argparse.ArgumentParser(description="Static schematic layout checks (not ERC or visual sign-off)")
+    parser.add_argument("target", help="Project directory or .esch2 file")
+    parser.add_argument("--profile", choices=("readable", "classic"), default="readable",
+                        help="Open functional rows (default) or legacy dashed boxes")
+    parser.add_argument("--strict", action="store_true", help="Return nonzero for warnings as well as errors")
+    args = parser.parse_args()
+    files = collect_files(args.target)
     if not files:
-        print(f"No .esch2 files found under: {sys.argv[1]}")
+        print(f"No .esch2 files found under: {args.target}")
         sys.exit(2)
 
+    print(f"Layout profile: {args.profile} | static checks only | native visual review and ERC required")
     total_err = 0
     total_warn = 0
     for fpath in files:
-        sname, issues = check_sheet(fpath)
+        try:
+            sname, issues = check_sheet(fpath, args.profile)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            sname = os.path.basename(fpath)
+            issues = [("ERROR", "SCH-SH-00", f"Unable to read sheet: {exc}")]
         errs = [x for x in issues if x[0] == "ERROR"]
         warns = [x for x in issues if x[0] == "WARN"]
         total_err += len(errs)
         total_warn += len(warns)
-        status = "PASS" if not errs else "FAIL"
+        status = "FAIL" if errs or (args.strict and warns) else ("REVIEW" if warns else "PASS")
         print(f"[{status}] {sname}: {len(errs)} ERROR(s), {len(warns)} WARN(s)")
         for sev, rid, msg in issues:
             print(f"  {sev:5s} [{rid}] {msg}")
 
     print("-" * 60)
     print(f"SUMMARY: {len(files)} sheet(s) checked | {total_err} ERROR(s), {total_warn} WARN(s)")
-    sys.exit(1 if total_err > 0 else 0)
+    sys.exit(1 if total_err or (args.strict and total_warn) else 0)
 
 
 if __name__ == "__main__":

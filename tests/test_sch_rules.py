@@ -133,7 +133,7 @@ class TestSchRulesChecker(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / filename
             p.write_text(content, encoding="utf-8")
-            _, issues = check_sch_rules.check_sheet(str(p))
+            _, issues = check_sch_rules.check_sheet(str(p), profile="classic")
             return issues
 
     def test_compliant_sheet_zero_issues(self):

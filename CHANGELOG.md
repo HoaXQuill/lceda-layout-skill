@@ -2,6 +2,12 @@
 
 本日志记录「立创 EDA 工程级绘板 Skill（`lceda-layout-skill`）」的持续工程迭代、实测归档与缺陷修复。
 
+## [v0.8.0] - 2026-12-23
+
+- 绘制、整理或汇总原理图时默认采用 [readable](skills/lceda-sch-rules/SKILL.md)。新增[电源与监测图例](skills/lceda-sch-rules/examples/readable-power.svg)、功能编号、连续主通路、页底测量与计算说明。
+- `check_sch_rules.py` 和 `check_sheet()` 默认检查分行版式、标题顺序、字号、文字重叠和压线风险。保留 `--profile classic` 复查虚线框旧图。`--strict` 可将警告视作失败。
+- 将原理图静态检查、原生连接比对、整页和局部视觉复核分开验收。PCB 规则及评分模型版本不变。
+
 ## [v0.7.0] - 2026-12-18（双源终极融合版：上游 PR #34–#37 & 原理图 Skill + 本地 14 项 active 引擎与实物真值闭环）
 
 ### 批判融合双方全部核心优势（上游 `staystrongluo-eng/lceda-layout-skill@8ae2114` × 本地 `v0.6.3`）

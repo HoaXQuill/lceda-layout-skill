@@ -1,10 +1,26 @@
-# 立创 EDA 工程级绘板 Skill（LCEDA Layout Skill · v0.7.0 终极融合版）
+# 立创 EDA 工程级绘板 Skill（LCEDA Layout Skill · v0.8.0）
 
 [![Unit Tests](https://github.com/HoaXQuill/lceda-layout-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/HoaXQuill/lceda-layout-skill/actions/workflows/ci.yml)
 
 ## 一句话定位
 
-本仓库是面向嘉立创EDA专业版的 **全品类工程级 AI 硬件绘板与审板 Skill（v0.7.0 终极融合版）**，融合了原上游仓库 [`staystrongluo-eng/lceda-layout-skill`](https://github.com/staystrongluo-eng/lceda-layout-skill) 最新特性与多轮 4 层功率/混合信号板深度实战成果：渐进式按需加载架构、**独立原理图规范 Skill（`lceda-sch-rules`）与 `.esch2` 自动体检**、10 大按需 PCB 规范模块、Phase 0–4 强门禁（含严禁篡改 DRC 规则前置条件、封装真实物理值/通孔公差核查与独立视觉 QA）、**14 项 active 原生几何检出引擎（`DFM-01`/`PW-10`/`RT-23` + `RT-35`/`36`/`39`/`CU-14`/`macroDiag`）**、交互式 2D HTML 审板报告（`visual_report.py`）、默认只读安全清线工具（`auto_cleaner.py`）、`.eprj3`/`.epcb2` 安全读图器（含底层 Y 轴镜像真值还原）、24 类实战情景手册（`S01`–`S24`）及 **Fail-Closed 官方 CLI 16 项排雷闭环与 Gerber 位号一致性闸门**。
+本仓库是面向嘉立创EDA专业版的 **全品类工程级 AI 硬件绘板与审板 Skill（v0.8.0）**，融合了原上游仓库 [`staystrongluo-eng/lceda-layout-skill`](https://github.com/staystrongluo-eng/lceda-layout-skill) 最新特性与多轮 4 层功率/混合信号板深度实战成果：渐进式按需加载架构、**独立原理图规范 Skill（`lceda-sch-rules`）与 `.esch2` 自动体检**、10 大按需 PCB 规范模块、Phase 0–4 强门禁（含严禁篡改 DRC 规则前置条件、封装真实物理值/通孔公差核查与独立视觉 QA）、**14 项 active 原生几何检出引擎（`DFM-01`/`PW-10`/`RT-23` + `RT-35`/`36`/`39`/`CU-14`/`macroDiag`）**、交互式 2D HTML 审板报告（`visual_report.py`）、默认只读安全清线工具（`auto_cleaner.py`）、`.eprj3`/`.epcb2` 安全读图器（含底层 Y 轴镜像真值还原）、24 类实战情景手册（`S01`–`S24`）及 **Fail-Closed 官方 CLI 16 项排雷闭环与 Gerber 位号一致性闸门**。
+
+## 让 AI 画出能沿线读懂的原理图
+
+绘制、整理、汇总原理图时，默认加载[原理图规范](skills/lceda-sch-rules/SKILL.md)。上排沿着真实导线看输入、保护、处理和输出，下排看控制与测量，页底查公式、接口和测试点。小电路可以只用一行。图中为示例内容区，元件参数仅用于演示。
+
+![电源与监测原理图示例](skills/lceda-sch-rules/examples/readable-power.svg)
+
+**可直接给 AI 的指令**
+
+> 用 lceda-layout-skill 整理这张原理图。保留器件、网名和引脚连接，按功能顺序编号，让我能从输入沿线追到输出。标清接口、测试点和计算依据，附整页预览、局部复核、网表差异和实际检查日志。
+
+```bash
+python skills/lceda-sch-rules/scripts/check_sch_rules.py 1_PWR.esch2
+```
+
+`--strict` 使警告也返回非零退出码。历史虚线框图纸可选 `--profile classic`。脚本只读检查导出的 `.esch2` 版面，绘图和重排由 AI 配合 EDA 工具执行，连接正确性需回读网表并运行原生检查。
 
 ## 一键安装
 
@@ -30,12 +46,12 @@ LCEDA_SKILL_TARGET=claude curl -fsSL https://raw.githubusercontent.com/HoaXQuill
 
 ## Skill 核心架构（精简常驻入口 + 10 大按需模块）
 
-日常画板时，AI 默认只加载约 69 行的 [`SKILL.md`](SKILL.md) 核心门禁与全局红线（相比单文件版节省 **65%+ 常驻 Token**）；遇到对应板卡品类或质检环节时，按 `SKILL.md` §0 路由表自动按需加载 `references/` 或 `skills/lceda-sch-rules/` 下的对应专项规范。
+日常画板时，AI 默认只加载[`SKILL.md`](SKILL.md) 核心门禁与全局红线（相比单文件版节省 **65%+ 常驻 Token**）；遇到对应板卡品类或质检环节时，按 `SKILL.md` §0 路由表自动按需加载 `references/` 或 `skills/lceda-sch-rules/` 下的对应专项规范。
 
 | 文件 / 目录 | 角色 | 涵盖内容与触发时机 |
 |---|---|---|
 | **[`SKILL.md`](SKILL.md)** | **Skill 主入口（常驻加载）** | YAML Frontmatter、§0 严禁篡改 DRC 规则前置条件/分阶段暂停回执、Phase 0–4 强门禁（含网表/孔径/物理降额防呆）、7 条全局布线红线、独立审板模式及按需路由表 |
-| **[`skills/lceda-sch-rules/`](skills/lceda-sch-rules/SKILL.md)** | **独立子 Skill：原理图画图规范** | 独立 `SCH-*` 原理图规范（A4 标题栏禁布、虚线分区框、5/10 栅格、红粗电源线、0 贴脚端口与分域地）及 `scripts/check_sch_rules.py` `.esch2` 自动体检 |
+| **[`skills/lceda-sch-rules/`](skills/lceda-sch-rules/SKILL.md)** | **原理图绘制、整理和审查** | 功能分行、连续主通路、测点与计算说明、文字压线检查、原生电气和视觉复核，兼容历史样式 |
 | **[`references/stackup_power.md`](references/stackup_power.md)** | **按需模块：叠层与基础电源** | 4/6 层叠层分配、AGND/PGND/GND 单点接地、DC-DC 必铺铜、1 oz 线宽与阵列过孔、铺铜去重与禁铜内叠粗线（`CU-14`/`RT-36`/`RT-26`） |
 | **[`references/power_topologies.md`](references/power_topologies.md)** | **按需模块：电源板多拓扑规范** | 反激（RCD/Y 电容/辅助绕组）、LLC（谐振腔/SR 开尔文检测）、PFC/SiC/GaN 并联对称、AC-DC 安规隔离与 EMI 单向流 |
 | **[`references/motor_bms.md`](references/motor_bms.md)** | **按需模块：电机驱动与 BMS** | 三相半桥对称、高频母线吸收、驱动与相线隔离、开尔文相电流采样、BMS 电芯均衡热隔离与背靠背 MOS 均流 |
@@ -91,7 +107,7 @@ python skills/lceda-sch-rules/scripts/check_sch_rules.py <原理图目录或.esc
 python -m unittest discover -s tests -v
 ```
 
-## 发给 AI 的实战提示词
+## 发给 AI 的 PCB 绘板提示词
 
 ```text
 请严格加载并执行 lceda-layout-skill（SKILL.md 及 references/ 按需模块），按 Phase 0 → 1 → 2 → 3 → 4 推进，每完成一个 Phase 必须暂停并按 §0 模板输出回执表，等我回复“继续”再进下一阶段。同时强制遵守：
@@ -105,7 +121,7 @@ python -m unittest discover -s tests -v
 
 ## 验收与文档索引
 
-- 迭代更新日志见 [`CHANGELOG.md`](CHANGELOG.md)（`v0.1.0` ~ `v0.7.0`）
+- 迭代更新日志见 [`CHANGELOG.md`](CHANGELOG.md)（`v0.1.0` 至 `v0.8.0`）
 - 完整工程规范原文见 [`rules/LCEDA-RULES.md`](rules/LCEDA-RULES.md)
 - 目标验收表见 [`ACCEPTANCE.md`](ACCEPTANCE.md)
 - 多模型兼容性实测矩阵见 [`benchmarks/model_matrix.md`](benchmarks/model_matrix.md)

@@ -1,9 +1,9 @@
 ---
 name: lceda-layout-skill
-description: 嘉立创EDA专业版全品类工程级绘板与审板 Skill（v0.7.0 终极融合版）：渐进式按需加载（省 65%+ 常驻 Token）、Phase 0-4 强制暂停门禁与严禁篡改 DRC 规则前置条件、原理图独立规范（lceda-sch-rules）与 .esch2 自动体检、网表封装/通孔公差/真实物理值防呆、4/6 层叠层分地（含双面贴片混合 4 层）、10 大按需规范与 24 类实战情景手册（S01–S24）、独立审板模式（P0/P1/P2 + 交互式 2D HTML 审板报告 + 默认只读安全清线）、14 项 active 自动化质检引擎（DFM-01/PW-10/RT-23 + RT-35/36/39/CU-14/macroDiag + 底层 Y 轴镜像真值解析）、Fail-Closed 官方 CLI 16 项排雷闭环（含残留无头会话自清理与 L12 过孔可见锁）及独立视觉 QA 门禁。
+description: 嘉立创EDA专业版全品类工程级绘板与审板 Skill（v0.8.0）：渐进式按需加载（省 65%+ 常驻 Token）、Phase 0-4 强制暂停门禁与严禁篡改 DRC 规则前置条件、原理图绘制、整理、汇总与可读性复核（lceda-sch-rules，默认分行编号、连续主线、页底注释与 .esch2 检查）、网表封装/通孔公差/真实物理值防呆、4/6 层叠层分地（含双面贴片混合 4 层）、10 大按需规范与 24 类实战情景手册（S01–S24）、独立审板模式（P0/P1/P2 + 交互式 2D HTML 审板报告 + 默认只读安全清线）、14 项 active 自动化质检引擎（DFM-01/PW-10/RT-23 + RT-35/36/39/CU-14/macroDiag + 底层 Y 轴镜像真值解析）、Fail-Closed 官方 CLI 16 项排雷闭环（含残留无头会话自清理与 L12 过孔可见锁）及独立视觉 QA 门禁。
 ---
 
-# SKILL: LCEDA 规则驱动 AI 画板全流程规范（v0.7.0 终极融合核心）
+# SKILL: LCEDA 规则驱动 AI 画板全流程规范（v0.8.0）
 
 > 定位：面向嘉立创EDA专业版的工程级绘板规范、只读审板与原生质检闭环。完整人工规范见 `rules/LCEDA-RULES.md`，机检判据（23 条，14 条 active）见 `rules/lceda-rules.yaml`。
 
@@ -11,13 +11,15 @@ description: 嘉立创EDA专业版全品类工程级绘板与审板 Skill（v0.7
 
 **执行前置条件（Phase 0–4 与独立审板）**：严禁以任何理由通过界面、脚本、CLI/API 或工程文件增删、替换、放宽或临时修改原工程（及其副本）现行原理图/PCB DRC 规则、网络类、启用状态或豁免项；开始时只读核对并记录基准规则，改后按原规则重跑原生检查，交付前复核规则一致，无法核实或无法在原规则下清零违例时必须停止写入并如实报告。
 
-1. **逐阶段暂停**：严格按 `Phase 0 → 1 → 2 → 3 → 4` 推进，**每完成一个 Phase 必须暂停**并输出下方回执，等用户确认后才进下一阶段；严禁跨阶段自动画线或跳过手册核对。
-2. **禁止口头宣称通过**：任何“0 违例 / 0 DRC / 已完成”结论，**必须贴出 `route_score.py` 与 `cli_bridge.py --drc` 的真实输出字段（含 `ruleName`、`passed`、`warnPassed`、`ratTotal = 0`、`repourOk`）**；未贴输出视为未完成。
+**原理图任务入口**  用户要求 AI 绘制、整理、汇总或审查原理图时，先读 [lceda-sch-rules](skills/lceda-sch-rules/SKILL.md) 和[图例](skills/lceda-sch-rules/examples/readable-power.svg)，默认执行 `readable`。同排主线从左到右，功能区按 `01、02…` 编号，测点与计算集中在页底。整理前后比对网表和器件属性，交付前看整页与局部，附真实检查日志。仅审查时只读。纯原理图任务按子技能验收，PCB 的分阶段暂停、禁 T 分叉、走线角度及评分命令只用于 PCB 工作。原生规则保护始终有效。
+
+1. **PCB 逐阶段暂停**。严格按 `Phase 0 → 1 → 2 → 3 → 4` 推进，**每完成一个 Phase 必须暂停**并输出下方回执，等用户确认后才进下一阶段。严禁跨阶段自动画线或跳过手册核对。
+2. **PCB 验收证据**。任何 PCB “0 违例 / 0 DRC / 已完成”结论，**必须贴出 `route_score.py` 与 `cli_bridge.py --drc` 的真实输出字段（含 `ruleName`、`passed`、`warnPassed`、`ratTotal = 0`、`repourOk`）**。未贴输出视为未完成。
 3. **按需加载参考模块（省 Token、零遗漏）**：执行对应环节或画对应类型板子前，先读取下表对应文档，无需一次加载全部长细则。
 
 | 触发场景 | 必读模块 | 涵盖内容 |
 |---|---|---|
-| 绘制、重构或体检 EasyEDA Pro 原理图（`.eprj3`/`.esch2`） | `skills/lceda-sch-rules/SKILL.md` | 独立 `SCH-*` 原理图规范（A4 标题栏禁布、虚线分区框、5/10 栅格、红粗电源线、0 贴脚端口/分域地）与 `scripts/check_sch_rules.py` `.esch2` 自动体检 |
+| 原理图绘制、重构、汇总与审查 | `skills/lceda-sch-rules/SKILL.md` | `readable` 可读原理图、`.esch2` 检查、原生网表与视觉复核。仅保留旧版样式时使用 `--profile classic` |
 | 确定叠层、分地、DC-DC/LDO 布局铺铜、算线宽/过孔数 | `references/stackup_power.md` | 4/6 层叠层、AGND/PGND/GND 单点接地、大电流开窗、DC-DC 必铺铜、1 oz 线宽与阵列过孔、铺铜去重与禁铜内叠粗线（`CU-14`/`RT-36`/`RT-26`） |
 | 反激 / LLC / PFC / AC-DC / 高压（>60V）/ 大电流（>5A）电源板 | `references/power_topologies.md` | 开关热回路与 SW 收敛、FB 反馈与电感净空、安规隔离与爬电、反激 RCD/Y 电容、LLC 谐振与 SR 开尔文检测、PFC/SiC/GaN 并联对称、EMI 单向流 |
 | 电机驱动（FOC/电调/逆变）/ 多串 BMS 电池保护板 | `references/motor_bms.md` | 三相半桥对称、高频母线吸收、驱动与相线隔离、开尔文相电流采样、BMS 电芯均衡热隔离与背靠背 MOS 均流 |
